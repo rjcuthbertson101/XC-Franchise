@@ -100,7 +100,8 @@ button.danger{background:#b83232}
 }
 .res-row.us{font-weight:700;color:var(--p)}
 .hidden{display:none!important}
-.record-time{font-size:42px;font-weight:800;color:var(--p)}
+.record-time{font-size:42px;font-weight:800;color:#111}
+body.dark .record-time{color:#fff}
 .record-list{padding-left:23px;margin:0}
 .record-list li{padding:8px 0;border-bottom:1px solid var(--border)}
 .modal-bg{
@@ -117,6 +118,15 @@ button.danger{background:#b83232}
 .profile-stat b{display:block;font-size:21px}
 details{border-bottom:1px solid var(--border);padding:7px 0}
 summary{cursor:pointer;font-weight:650}
+.history-season{padding:11px 0}
+.history-season>summary{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.history-season-content{padding:8px 0 2px 10px}
+.history-meet{margin:7px 0;padding:9px 10px;background:var(--soft);border:1px solid var(--border);border-radius:9px}
+.history-meet>summary{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.history-meet-results{padding:9px 3px 2px}
+.history-athlete{margin:5px 0;padding:7px 9px;background:var(--card);border-radius:7px}
+.history-athlete>summary{display:flex;justify-content:space-between;gap:12px}
+.history-meet-empty{padding:10px;color:var(--muted);font-size:13px}
 .split{font-size:12px;color:var(--muted);padding:6px 0}
 .settings-button{position:absolute;right:18px;top:18px}
 .save-slot{
@@ -145,7 +155,8 @@ summary{cursor:pointer;font-weight:650}
 }
 .season-best-row:last-child{border-bottom:0}
 .season-best-year{font-weight:700}
-.season-best-time{font-weight:800;color:var(--p)}
+.season-best-time{font-weight:800;color:#111}
+body.dark .season-best-time{color:#fff}
 @media(max-width:720px){
   .grid{grid-template-columns:1fr}
   .stats{grid-template-columns:repeat(2,1fr)}
@@ -264,8 +275,8 @@ summary{cursor:pointer;font-weight:650}
       <button id="race" onclick="race()">Race Next Meet</button>
       <div id="meetResults"></div>
 
-      <h3>Program Goals</h3>
-      <div id="goals"></div>
+      <h3>Qualification Standards</h3>
+      <div class="notice" id="qualificationStandards"></div>
 
       <button class="alt" onclick="showHistory()">Program History</button>
       <button class="alt" onclick="openRecordBook()">Record Book</button>
@@ -431,9 +442,9 @@ function getNxrRegion(state) {
 }
 
 const difficultySettings = {
-  easy:{start:1.12,gain:1.2,description:"Easy: Higher starting ratings and faster athlete development."},
-  medium:{start:1,gain:1,description:"Medium: Balanced starting ratings and development."},
-  hard:{start:.87,gain:.72,description:"Hard: Lower starting ratings and slower athlete development."}
+  easy:{start:1.12,gain:1.2,injuryMultiplier:.85,description:"Easy: Higher starting ratings, faster development, and fewer injuries."},
+  medium:{start:1,gain:1,injuryMultiplier:1,description:"Medium: Balanced starting ratings, development, and injury risk."},
+  hard:{start:.87,gain:.72,injuryMultiplier:1.2,description:"Hard: Lower starting ratings, slower development, and a slightly higher injury risk."}
 };
 
 /* ---------------- COURSE DIFFICULTY SYSTEM ---------------- */
@@ -589,7 +600,7 @@ function renderSaveSelection() {
           <span class="slot-number">SAVE SLOT ${i}</span>
           <strong>${esc(save.school)} ${esc(save.mascot)}</strong>
           <span class="slot-description muted">
-            Season ${save.season} · ${esc(save.difficulty.toUpperCase())} · Record ${save.record}
+            ${save.season} · ${esc(save.difficulty.toUpperCase())} · Record ${save.record}
           </span>
           <div class="slot-actions">
             <button onclick="loadSlot(${i})">▶ Play</button>
@@ -677,13 +688,16 @@ function makeAthlete(fresh=false) {
   };
 }
 
+function experienceRating(experience) {
+  return 50 + clamp(Number(experience)||0,0,5)*10;
+}
+
 function baseRate(a) {
   return clamp(Math.round(
-    a.talent*.20+
+    a.fitness*.60+
     a.speed*.20+
-    a.fitness*.40+
-    a.experience*3+
-    a.consistency*.12
+    a.talent*.10+
+    experienceRating(a.experience)*.10
   ),1,100);
 }
 
@@ -732,12 +746,15 @@ function createSchedule() {
 
   names.push("Conference Championship");
 
-  if(g.region!=="California"){
-    names.push("Regional Championship");
+  names.push("Regional Championship");
+
+  if(g.region==="California"){
+    names.push("California CIF Championship");
+  }else{
     names.push("State Championship");
+    names.push(`${nxr} Championship`);
   }
 
-  names.push(`${nxr} Championship`);
   names.push("Nike Cross Nationals (NXN)");
 
   const schedule=names.map((name,index)=>({
@@ -771,8 +788,8 @@ function start() {
     difficulty:$('difficulty').value,
     season:2026,w:0,l:0,titles:0,
     nationalTitles:0,idx:0,weeksLeft:8,
-    champ:false,stateQualified:false,
-    nxrQualified:false,nxnQualified:false,
+    champ:false,stateQualified:false,stateIndividualQualifiers:[],
+    nxrQualified:false,nxnQualified:false,nxnIndividualQualifiers:[],
     stateFinish:null,
     regularSeasonWins:0,
     regularSeasonLosses:0,
@@ -828,7 +845,7 @@ function render() {
   document.documentElement.style.setProperty('--s',g.s);
 
   $('sub').textContent=`${g.school} ${g.mascot} · ${g.region}`;
-  $('seasonPill').textContent=`Season ${g.season} · Slot ${activeSlot}`;
+  $('seasonPill').textContent=`${g.season} · Slot ${activeSlot}`;
   $('year').textContent=g.season;
   $('record').textContent=`${g.w}–${g.l}`;
   $('ovr').textContent=`${teamRate()}/100`;
@@ -863,7 +880,7 @@ function render() {
         <div style="flex:1">
           <b>${esc(a.name)}</b>
           <span class="tag">Grade ${a.grade}</span> ${injury}
-          <small>OVR ${rate(a)} · PR ${a.pr?fmt5k(a.pr):"—"} · Fatigue ${a.fatigue}/60</small>
+          <small>OVR ${rate(a)} · PR ${a.pr?fmt5k(a.pr):"—"} · Fatigue ${a.fatigue}</small>
           <div class="bar"><i style="width:${fatiguePct}%;background:${color}"></i></div>
         </div>
         <b>${a.grade===12?"SR":a.grade===11?"JR":a.grade===10?"SO":"FR"} ›</b>
@@ -882,14 +899,11 @@ function render() {
       ${m.done&&m.details?`<button class="alt sm" onclick="viewMeet(${i})">Results</button>`:""}
     </div>`).join('');
 
-  $('goals').innerHTML=`
-    <div>Conference: Compete for the championship.</div>
-    <div>State: Win the state championship.</div>
-    <div>Regional: Compete for a strong finish.</div>
-    <div>Regular-season record: ${g.regularSeasonWins||0}–${g.regularSeasonLosses||0}.</div>
-    <div>NXR: Open entry — no qualification required.</div>
-    <div>NXN qualification: ${g.nxnQualified?"QUALIFIED":g.lastAtLargeResult||"Not qualified yet"}.</div>
-    <div>State titles: ${g.titles} · National titles: ${g.nationalTitles}</div>
+  $('qualificationStandards').innerHTML=`
+    <b>State Qualification:</b><br>
+    Top 4 at Regional Championship<br><br>
+    <b>NXN Qualification:</b><br>
+    Top 2 at ${g.region==="California"?"State Championship":"NXR"} or 6 at-large bids
   `;
 
   $('journal').innerHTML=g.journal.map(x=>`<div>${esc(x)}</div>`).join('');
@@ -900,16 +914,47 @@ function trainingSpec() {
   const d=difficultySettings[g.difficulty].gain;
 
   const specs={
-    aerobic:{fitness:1.5,speed:.05,fatigue:2,risk:.0002,label:"Aerobic Development"},
-    low_thresh:{fitness:2.3,speed:.08,fatigue:3,risk:.0004,label:"Low Volume Threshold"},
-    high_thresh:{fitness:3.4,speed:.10,fatigue:5,risk:.0007,label:"High Volume Threshold"},
-    speed:{fitness:.15,speed:2.7,fatigue:6,risk:.0009,label:"Speed Development"}
+    aerobic:{fitness:1.5,speed:.05,fatigue:2,risk:.006,label:"Aerobic Development"},
+    low_thresh:{fitness:2.3,speed:.08,fatigue:3,risk:.008,label:"Low Volume Threshold"},
+    high_thresh:{fitness:3.4,speed:.10,fatigue:5,risk:.010,label:"High Volume Threshold"},
+    speed:{fitness:.15,speed:2.7,fatigue:6,risk:.012,label:"Speed Development"}
   };
 
   const spec={...specs[mode]};
   spec.fitness*=d;
   spec.speed*=d;
   return spec;
+}
+
+function applyTrainingInjuries(spec) {
+  const multiplier=difficultySettings[g.difficulty]?.injuryMultiplier??1;
+  const events=[];
+  g.roster.forEach(a=>{
+    if(a.injuryWeeks>0)return;
+    const fatigueFactor=1+a.fatigue/60*.4;
+    const chance=spec.risk*multiplier*fatigueFactor;
+    if(Math.random()<chance){
+      a.injuryWeeks=randInt(1,3);
+      a.injuryLabel="Training injury";
+      events.push(`${a.name} picked up an injury (${a.injuryWeeks} weeks).`);
+    }
+  });
+  return events;
+}
+
+function applyRaceInjuries(athletes) {
+  const multiplier=difficultySettings[g.difficulty]?.injuryMultiplier??1;
+  const events=[];
+  athletes.forEach(a=>{
+    if(a.injuryWeeks>0)return;
+    const chance=.0025*multiplier*(1+a.fatigue/60*.4);
+    if(Math.random()<chance){
+      a.injuryWeeks=randInt(1,2);
+      a.injuryLabel="Race injury";
+      events.push(`${a.name} sustained an injury after the race.`);
+    }
+  });
+  return events;
 }
 
 function train() {
@@ -920,13 +965,20 @@ function train() {
   g.roster.forEach(a=>{
     if(a.injuryWeeks>0)return;
 
-    const multiplier=(a.potential/100)*(a.consistency/100)*rand(.75,1.25);
+    const oldFitness=a.fitness;
+    const oldSpeed=a.speed;
+    const multiplier=(a.potential/100)*rand(.75,1.25);
     a.fitness=clamp(Math.round(a.fitness+spec.fitness*multiplier),20,100);
     a.speed=clamp(Math.round(a.speed+spec.speed*multiplier),20,100);
+    const improvement=(a.fitness-oldFitness)+(a.speed-oldSpeed);
+    if(improvement>0){
+      a.consistency=clamp(a.consistency+improvement*.18,65,100);
+    }
     a.fatigue=clamp(a.fatigue+Math.round(spec.fatigue*rand(.8,1.2)),0,60);
   });
 
   const injuries=injuryWeek();
+  injuries.push(...applyTrainingInjuries(spec));
   g.weeksLeft--;
 
   let message=`${spec.label} completed.`;
@@ -1001,7 +1053,7 @@ function renderAthleteSeasonBests(athlete) {
   return bests.map(best=>`
     <div class="season-best-row">
       <div>
-        <div class="season-best-year">${esc(best.year)} Season</div>
+        <div class="season-best-year">${esc(best.year)}</div>
         <small>${esc(best.meet)}</small>
       </div>
       <div class="season-best-time">${fmt5k(best.time)}</div>
@@ -1038,7 +1090,7 @@ function renderAthleteProfile() {
       <div class="profile-stat"><small>Talent</small><b>${a.talent}</b></div>
       <div class="profile-stat"><small>Speed</small><b>${a.speed}</b></div>
       <div class="profile-stat"><small>Fitness</small><b>${a.fitness}</b></div>
-      <div class="profile-stat"><small>Fatigue</small><b>${a.fatigue}/60</b></div>
+      <div class="profile-stat"><small>Consistency</small><b>${Math.round(a.consistency)}</b></div>
       <div class="profile-stat"><small>Experience</small><b>${a.experience.toFixed(1)}</b></div>
       <div class="profile-stat"><small>Potential</small><b>${a.potential}</b></div>
     </div>
@@ -1102,7 +1154,10 @@ function coursePerformanceFactor(courseDifficulty) {
 
 function sim5k(rating,fatigue=0,isState=false,courseDifficulty=3,athlete=null) {
   const base=ratingToMinutes(rating);
-  const variation=isState ? .012 : .03;
+  const consistencyFactor=athlete
+    ? .5+(100-clamp(athlete.consistency??80,65,100))/70
+    : 1;
+  const variation=(isState ? .012 : .03)*consistencyFactor;
   const randomFactor=1+rand(-variation/2,variation/2);
   const fatigueFactor=1+fatigue*.0008;
   const courseFactor=coursePerformanceFactor(courseDifficulty);
@@ -1273,135 +1328,88 @@ function race() {
   const meet=g.schedule[g.idx];
   const courseDifficulty=meet.courseDifficulty??3;
 
-  const isState=
-    meet.name==="State Championship"||
-    meet.name==="CIF State Cross Country Championships"||
-    meet.name==="California CIF Championship";
-
-  const isNxr=
-    meet.name.includes("NXR")||
-    meet.name==="California CIF Championship";
-
   const isCaliforniaCif=meet.name==="California CIF Championship";
+  const isState=meet.name==="State Championship"||
+    meet.name==="CIF State Cross Country Championships"||isCaliforniaCif;
+  const isNxr=meet.name.includes("NXR")||isCaliforniaCif;
   const isNxn=meet.name.includes("NXN");
   const isRegional=meet.name==="Regional Championship";
   const isConference=meet.name==="Conference Championship";
   const isRegular=meet.type==="Regular Season";
+  const stateIndividuals=g.stateIndividualQualifiers||[];
+  const nxnIndividuals=g.nxnIndividualQualifiers||[];
 
-  if(isNxn&&!g.nxnQualified){
-    meet.done=true;
-    meet.result="DID NOT QUALIFY";
-    log("NXN was skipped because the team did not qualify.");
-    g.idx++;
-    skipCompletedMeets();
-    if(g.idx<g.schedule.length)g.weeksLeft=2;
-    else finishSeason();
-    render();
-    saveCurrentGame();
-    return;
+  if(isState&&!g.stateQualified&&!stateIndividuals.length){
+    meet.done=true; meet.result="DID NOT QUALIFY";
+    log("State championship was skipped because neither the team nor any individuals qualified.");
+    g.idx++; skipCompletedMeets();
+    if(g.idx<g.schedule.length)g.weeksLeft=2;else finishSeason();
+    render(); saveCurrentGame(); return;
+  }
+  if(isNxn&&!g.nxnQualified&&!nxnIndividuals.length){
+    meet.done=true; meet.result="DID NOT QUALIFY";
+    log("NXN was skipped because neither the team nor any individuals qualified.");
+    g.idx++; skipCompletedMeets();
+    if(g.idx<g.schedule.length)g.weeksLeft=2;else finishSeason();
+    render(); saveCurrentGame(); return;
   }
 
   const healthy=g.roster.filter(a=>a.injuryWeeks===0);
-  if(healthy.length<5){
+  if(healthy.length<5&&!isRegional&&!isState&&!isNxr&&!isNxn){
     meet.done=true;
     meet.result="FORFEIT · Fewer than five healthy runners";
     g.l++;
-
     if(isRegular)g.regularSeasonLosses++;
-
     log(`${meet.name}: Forfeited due to injuries.`);
-    g.idx++;
-    skipCompletedMeets();
-    if(g.idx<g.schedule.length)g.weeksLeft=2;
-    else finishSeason();
-    render();
-    saveCurrentGame();
-    return;
+    g.idx++;skipCompletedMeets();
+    if(g.idx<g.schedule.length)g.weeksLeft=2;else finishSeason();
+    render();saveCurrentGame();return;
+  }
+  let eligible=healthy;
+  if(isState&&!g.stateQualified)eligible=healthy.filter(a=>stateIndividuals.includes(a.id));
+  else if(isNxn&&!g.nxnQualified)eligible=healthy.filter(a=>nxnIndividuals.includes(a.id));
+
+  if(!eligible.length){
+    meet.done=true; meet.result="NO HEALTHY QUALIFIERS AVAILABLE";
+    log(`${meet.name}: No qualified athletes were healthy enough to compete.`);
+    g.idx++; skipCompletedMeets();
+    if(g.idx<g.schedule.length)g.weeksLeft=2;else finishSeason();
+    render(); saveCurrentGame(); return;
   }
 
-  const ourRunners=healthy.map(a=>{
-    const time=sim5k(
-      rate(a),
-      a.fatigue,
-      isState,
-      courseDifficulty,
-      a
-    );
-
+  const ourRunners=eligible.map(a=>{
+    const time=sim5k(rate(a),a.fatigue,isState,courseDifficulty,a);
     const splits=makeSplits(time);
     const isPr=!a.pr||time<a.pr;
     if(isPr)a.pr=time;
-
     a.fatigue=clamp(a.fatigue+Math.round(rand(3,7)),0,60);
     a.experience=Math.min(5,a.experience+.25);
-    a.results.push({
-      meet:meet.name,
-      year:g.season,
-      time,
-      courseDifficulty
-    });
-
-    return {
-      name:a.name,
-      athleteId:a.id,
-      team:g.school,
-      isUs:true,
-      grade:a.grade,
-      time,
-      splits,
-      isPr
-    };
+    a.results.push({meet:meet.name,year:g.season,time,courseDifficulty});
+    return {name:a.name,athleteId:a.id,team:g.school,isUs:true,grade:a.grade,time,splits,isPr};
   });
 
-  let opponentCount=4;
-
-  if(isConference)opponentCount=6;
-  if(isRegional)opponentCount=8;
-  if(isState)opponentCount=8;
-  if(isNxr)opponentCount=11;
-  if(isNxn)opponentCount=15;
-
-  const fieldType=isNxn?"nxn"
-    :isCaliforniaCif?"cif"
-    :isState?"state"
-    :isNxr?"nxr"
-    :isRegional?"regional"
-    :isConference?"conference"
-    :"regular";
+  const teamScoring=ourRunners.length>=5;
+  const opponentCount=isNxn?15:isNxr?11:isState?8:isRegional?8:isConference?6:4;
+  const fieldType=isNxn?"nxn":isCaliforniaCif?"cif":isState?"state":isNxr?"nxr":isRegional?"regional":isConference?"conference":"regular";
   const opponentRatings=makeOpponentTeamRatings(fieldType,opponentCount);
-
   const teams=[];
   const allRunners=[...ourRunners];
-
   for(let i=0;i<opponentCount;i++){
     const name=`${pick(rivalA)} ${pick(rivalB)}`;
-    const opponentRating=opponentRatings[i];
-
-    const rivals=simulateRivals(
-      opponentRating,7,isState,courseDifficulty
-    );
-
-    rivals.forEach(r=>{
-      r.team=name;
-      allRunners.push(r);
-    });
-
+    const rivals=simulateRivals(opponentRatings[i],7,isState,courseDifficulty);
+    rivals.forEach(r=>{r.team=name;allRunners.push(r);});
     teams.push({name,runners:rivals});
   }
-
   allRunners.sort((a,b)=>a.time-b.time);
 
   const teamCounts={},teamScores={},teamTies={};
-  [g.school,...teams.map(t=>t.name)].forEach(n=>{
-    teamCounts[n]=0;
-    teamScores[n]=0;
-    teamTies[n]=999;
-  });
-
+  const scoringTeamNames=teams.map(t=>t.name);
+  if(teamScoring)scoringTeamNames.unshift(g.school);
+  scoringTeamNames.forEach(name=>{teamCounts[name]=0;teamScores[name]=0;teamTies[name]=999;});
   allRunners.forEach((r,i)=>{
     r.place=i+1;
     const team=r.team;
-    if(teamCounts[team]<7){
+    if(teamCounts[team]!==undefined&&teamCounts[team]<7){
       teamCounts[team]++;
       if(teamCounts[team]<=5){
         teamScores[team]+=r.place;
@@ -1410,142 +1418,84 @@ function race() {
     }
   });
 
-  const standings=Object.keys(teamScores).map(name=>({
-    name,
-    score:teamScores[name],
-    isUs:name===g.school
-  })).sort((a,b)=>a.score-b.score||teamTies[a.name]-teamTies[b.name]);
-
-  const rank=standings.findIndex(t=>t.isUs)+1;
-  const won=rank===1;
-
-  if(won)g.w++;else g.l++;
-
-  if(isRegular){
-    g.regularSeasonMeets=(g.regularSeasonMeets||0)+1;
-    if(won)g.regularSeasonWins=(g.regularSeasonWins||0)+1;
-    else g.regularSeasonLosses=(g.regularSeasonLosses||0)+1;
+  const standings=Object.keys(teamScores).map(name=>({name,score:teamScores[name],isUs:name===g.school}))
+    .sort((a,b)=>a.score-b.score||teamTies[a.name]-teamTies[b.name]);
+  const rank=teamScoring?standings.findIndex(t=>t.isUs)+1:null;
+  const won=teamScoring&&rank===1;
+  if(teamScoring){
+    if(won)g.w++;else g.l++;
+    if(isRegular){
+      g.regularSeasonMeets=(g.regularSeasonMeets||0)+1;
+      if(won)g.regularSeasonWins=(g.regularSeasonWins||0)+1;
+      else g.regularSeasonLosses=(g.regularSeasonLosses||0)+1;
+    }
   }
 
   const topOur=allRunners.filter(r=>r.isUs).sort((a,b)=>a.time-b.time);
   topOur.forEach(r=>recordBookRace(r));
+  let result=teamScoring?`${ordinal(rank)} of ${standings.length} · ${standings.find(t=>t.isUs).score} pts`:
+    `Individual qualifiers only · ${ourRunners.length} runner${ourRunners.length===1?"":"s"}`;
 
-  let result=`${ordinal(rank)} of ${standings.length} · ${standings.find(t=>t.isUs).score} pts`;
+  if(isRegional){
+    g.stateQualified=!!(teamScoring&&rank<=4);
+    g.stateIndividualQualifiers=topOur.filter(r=>r.place<=10).map(r=>r.athleteId);
+    if(g.stateQualified)log(`State qualification: team finished ${ordinal(rank)} at Regionals.`);
+    else if(g.stateIndividualQualifiers.length)log(`${g.stateIndividualQualifiers.length} individual athlete(s) qualified for State by finishing in the overall top 10 at Regionals.`);
+    else log("No State qualifiers: the team finished outside the top 4 and had no individual in the top 10.");
+  }
 
   if(isState){
-    g.stateQualified=rank<=2;
     g.stateFinish=rank;
-
     if(won){
-      g.champ=true;
-      g.titles++;
-      g.recordBook.teamStateChampions.push(g.season);
-      result="STATE CHAMPIONS";
+      g.champ=true;g.titles++;g.recordBook.teamStateChampions.push(g.season);result="STATE CHAMPIONS";
     }
-
     const individual=allRunners[0];
-    if(individual?.isUs){
-      g.recordBook.individualStateChampions.push({
-        name:individual.name,
-        year:g.season
-      });
-    }
-
-    log(`State championship finish: ${ordinal(rank)}. Winning state is not required for NXN qualification.`);
+    if(individual?.isUs)g.recordBook.individualStateChampions.push({name:individual.name,year:g.season});
+    log(teamScoring?`State championship finish: ${ordinal(rank)}.`:`State championship: ${ourRunners.length} individual qualifier(s) competed; no team score or team record was recorded.`);
   }
 
   if(isNxr){
     const topFive=topOur.slice(0,5);
-    const average=topFive.length
-      ?topFive.reduce((s,r)=>s+r.time,0)/topFive.length
-      :99;
-
-    g.nxrQualified=false;
-    g.nxnQualified=false;
-    g.lastAtLargeChance=null;
-    g.lastAtLargeResult="";
-
-    if(isCaliforniaCif){
-      g.nxrQualified=rank<=2;
-      g.nxnQualified=rank<=2;
-
-      if(g.nxnQualified){
-        log(`California CIF automatic NXN qualification: ${ordinal(rank)} place.`);
-      }else{
-        log(`California CIF: ${ordinal(rank)} place. Did not qualify automatically.`);
-        if(rank>=3){
-          determineAtLargeBid(rank,average,meet.name);
-        }
-      }
-    }else{
-      if(rank===1||rank===2){
-        g.nxrQualified=true;
-        g.nxnQualified=true;
-        log(`Automatic NXN qualification: ${ordinal(rank)} place at ${meet.name}.`);
-      }else{
-        g.nxrQualified=false;
-        determineAtLargeBid(rank,average,meet.name);
-      }
+    const average=topFive.length?topFive.reduce((s,r)=>s+r.time,0)/topFive.length:99;
+    g.nxrQualified=false;g.nxnQualified=false;g.nxnIndividualQualifiers=[];
+    g.lastAtLargeChance=null;g.lastAtLargeResult="";
+    if(teamScoring&&(rank===1||rank===2)){
+      g.nxrQualified=true;g.nxnQualified=true;
+      log(`Automatic NXN qualification: team finished ${ordinal(rank)} at ${meet.name}.`);
+    }else if(teamScoring){
+      determineAtLargeBid(rank,average,meet.name);
+      g.nxrQualified=g.nxnQualified;
     }
-
-    if(g.nxnQualified){
-      log("Your team has qualified for Nike Cross Nationals!");
-    }else{
-      log("Your team did not qualify for Nike Cross Nationals this season.");
+    if(!g.nxnQualified){
+      g.nxnIndividualQualifiers=topOur.filter(r=>r.place<=5).map(r=>r.athleteId);
+      if(g.nxnIndividualQualifiers.length)log(`${g.nxnIndividualQualifiers.length} individual athlete(s) qualified for NXN by finishing in the overall top 5 at ${meet.name}.`);
     }
+    if(g.nxnQualified)log("Your team has qualified for Nike Cross Nationals!");
+    else if(!g.nxnIndividualQualifiers.length)log("Your team and individual athletes did not qualify for Nike Cross Nationals this season.");
   }
 
   if(isNxn){
-    if(won){
-      g.nationalTitles++;
-      g.recordBook.nationalTeamChampions.push(g.season);
-      result="NIKE CROSS NATIONAL CHAMPIONS";
-    }
-
-    if(allRunners[0]?.isUs){
-      g.recordBook.nationalIndividualChampions.push({
-        name:allRunners[0].name,
-        year:g.season
-      });
-    }
+    if(won){g.nationalTitles++;g.recordBook.nationalTeamChampions.push(g.season);result="NIKE CROSS NATIONAL CHAMPIONS";}
+    if(allRunners[0]?.isUs)g.recordBook.nationalIndividualChampions.push({name:allRunners[0].name,year:g.season});
+    if(!teamScoring)result=`NXN individual finish · ${ourRunners.length} runner${ourRunners.length===1?"":"s"}`;
   }
 
+  const raceInjuries=applyRaceInjuries(eligible);
+  if(raceInjuries.length)log(raceInjuries.join(" "));
   meet.done=true;
   meet.result=result;
-  meet.details={
-    standings,
-    allRunners,
-    courseDifficulty,
-    teamRank:rank
-  };
+  meet.details={standings,allRunners,courseDifficulty,teamRank:rank,teamScoring,individualOnly:!teamScoring};
+  const topFinisher=topOur[0];
+  log(`${meet.name}: ${result}. Course difficulty ${courseDifficulty}/10. Top finisher: ${topFinisher.name} in ${fmt5k(topFinisher.time)}.`);
+  $('message').textContent=`${meet.name}: ${result}. Course difficulty: ${courseDifficulty}/10.`;
 
-  log(
-    `${meet.name}: ${result}. Course difficulty ${courseDifficulty}/10. Top finisher: ${topOur[0].name} in ${fmt5k(topOur[0].time)}.`
-  );
-
-  $('message').textContent=
-    `${meet.name}: ${result}. Course difficulty: ${courseDifficulty}/10.`;
-
-  if(isNxr&&!g.nxnQualified){
+  if(isNxr&&!g.nxnQualified&&!g.nxnIndividualQualifiers.length){
     const nxnIndex=g.schedule.findIndex(m=>m.name.includes("NXN"));
-    if(nxnIndex>=0){
-      g.schedule[nxnIndex].done=true;
-      g.schedule[nxnIndex].result="DID NOT QUALIFY";
-    }
+    if(nxnIndex>=0){g.schedule[nxnIndex].done=true;g.schedule[nxnIndex].result="DID NOT QUALIFY";}
   }
-
-  g.idx++;
-  skipCompletedMeets();
-
-  if(g.idx<g.schedule.length){
-    g.weeksLeft=2;
-  } else {
-    finishSeason();
-  }
-
-  viewMeet(racedMeetIndex);
-  render();
-  saveCurrentGame();
+  g.idx++;skipCompletedMeets();
+  if(g.idx<g.schedule.length)g.weeksLeft=2;else finishSeason();
+  viewMeet(racedMeetIndex);render();saveCurrentGame();
 }
 
 function skipCompletedMeets() {
@@ -1583,14 +1533,15 @@ function viewMeet(index) {
       </div>
     </details>`).join('');
 
+  const individualOnly=meet.details.teamScoring===false;
   $('meetResults').innerHTML=`
     <div class="res-box">
-      <b>${esc(meet.name)} — Team Standings</b>
+      <b>${esc(meet.name)} — ${individualOnly?"Individual Results":"Team Standings"}</b>
       <div class="muted">
         Course difficulty: ${meet.courseDifficulty}/10 ·
         ${courseDescription(meet.courseDifficulty)}
       </div>
-      ${teamsHtml}
+      ${individualOnly?'<div class="notice">Individual qualifiers only — no team score or team-record result was recorded.</div>':teamsHtml}
       <h3>${esc(g.school)} Individual Results</h3>
       ${runnerHtml}
     </div>`;
@@ -1615,7 +1566,7 @@ function finishSeason() {
   });
 
   log("Season complete.");
-  $('office').textContent=`Season ${g.season} is complete. Review your results before beginning the next season.`;
+  $('office').textContent=`${g.season} is complete. Review your results before beginning the next season.`;
   saveCurrentGame();
 }
 
@@ -1648,8 +1599,10 @@ function nextSeason() {
   g.weeksLeft=8;
   g.champ=false;
   g.stateQualified=false;
+  g.stateIndividualQualifiers=[];
   g.nxrQualified=false;
   g.nxnQualified=false;
+  g.nxnIndividualQualifiers=[];
   g.stateFinish=null;
   g.regularSeasonWins=0;
   g.regularSeasonLosses=0;
@@ -1667,65 +1620,34 @@ function nextSeason() {
   saveCurrentGame();
 }
 
+function renderPastMeet(meet, season) {
+  if(!meet.details)return `<div class="history-meet-empty">${esc(meet.result||"Not raced")}</div>`;
+  const {standings=[],allRunners=[]}=meet.details;
+  const ours=allRunners.filter(r=>r.isUs).sort((a,b)=>a.time-b.time);
+  const teamResults=meet.details.teamScoring
+    ?standings.map((t,i)=>`<div class="res-row"><span>${i+1}. ${esc(t.name)}</span><b>${t.score} pts</b></div>`).join('')
+    :`<div class="muted">Individual qualifiers only — no team score or team record.</div>`;
+  const athleteResults=ours.map(r=>`
+    <details class="history-athlete">
+      <summary><span>#${r.place} · ${esc(r.name)} ${r.isPr?"· PR":""}</span><b>${fmt5k(r.time)}</b></summary>
+      <div class="split">Mile 1: <b>${fmtSplit(r.splits.mile1)}</b><br>Mile 2: <b>${fmtSplit(r.splits.mile2)}</b><br>Finish: <b>${fmt5k(r.time)}</b></div>
+    </details>`).join('');
+  return `<div class="history-meet-results"><div class="muted">Course difficulty: ${meet.courseDifficulty??meet.details.courseDifficulty??"—"}/10</div>${teamResults}<h3>${esc(g.school)} Individual Results</h3>${athleteResults||'<p class="muted">No team athletes recorded.</p>'}</div>`;
+}
+
 function showHistory() {
   $('game').classList.add('hidden');
   $('recordBookScreen').classList.add('hidden');
   $('historyScreen').classList.remove('hidden');
-
-  if(!g.hist.length){
-    $('historyContent').innerHTML='<p class="muted">No completed seasons yet.</p>';
-    return;
-  }
-
-  $('historyContent').innerHTML=g.hist.map((h,i)=>`
-    <details>
-      <summary>
-        ${h.season} Season · ${h.w}–${h.l}
-        ${h.stateTitle?" · STATE CHAMPIONS":""}
-        ${h.nationalTitle?" · NATIONAL CHAMPIONS":""}
-        ${h.nxnQualified?" · NXN QUALIFIED":""}
-      </summary>
-      <div class="muted">
-        Regular season: ${h.regularSeasonWins??0}–${h.regularSeasonLosses??0}
-        ${h.stateFinish?` · State finish: ${ordinal(h.stateFinish)}`:""}
+  if(!g.hist.length){$('historyContent').innerHTML='<p class="muted">No completed seasons yet.</p>';return;}
+  $('historyContent').innerHTML=g.hist.map(h=>`
+    <details class="history-season">
+      <summary><span>${h.season} · ${h.w}–${h.l}</span><span class="muted">${h.stateTitle?"STATE CHAMPIONS · ":""}${h.nationalTitle?"NATIONAL CHAMPIONS · ":""}${h.nxnQualified?"NXN QUALIFIED":""}</span></summary>
+      <div class="history-season-content">
+        <div class="muted">Regular season: ${h.regularSeasonWins??0}–${h.regularSeasonLosses??0}${h.stateFinish?` · State finish: ${ordinal(h.stateFinish)}`:""}</div>
+        ${(h.schedule||[]).map(m=>`<details class="history-meet"><summary><span>${esc(m.name)}</span><b>${esc(m.result||"Not raced")}</b></summary>${renderPastMeet(m,h.season)}</details>`).join('')}
       </div>
-      ${h.schedule.map((m,j)=>`
-        <div class="res-row">
-          <span>
-            ${esc(m.name)}
-            <small> · ${m.courseDifficulty??"—"}/10 difficulty</small>
-          </span>
-          <b>${esc(m.result||"Not raced")}</b>
-        </div>
-        ${m.details?`<button class="alt sm" onclick="viewPastMeet(${i},${j})">View Results</button>`:""}
-      `).join('')}
-    </details>
-  `).join('');
-}
-
-function viewPastMeet(historyIndex,meetIndex) {
-  const meet=g.hist[historyIndex].schedule[meetIndex];
-  if(!meet?.details)return;
-
-  const runners=meet.details.allRunners
-    .filter(r=>r.isUs)
-    .sort((a,b)=>a.time-b.time);
-
-  const rows=runners.map(r=>`
-    <div class="res-row">
-      <span>#${r.place} · ${esc(r.name)}</span>
-      <b>${fmt5k(r.time)}</b>
-    </div>
-    <div class="split">Mile 1 ${fmtSplit(r.splits.mile1)} · Mile 2 ${fmtSplit(r.splits.mile2)}</div>
-  `).join('');
-
-  $('historyContent').insertAdjacentHTML('beforeend',`
-    <div class="res-box">
-      <b>${esc(meet.name)} — ${g.hist[historyIndex].season}</b>
-      <div class="muted">Course difficulty: ${meet.courseDifficulty??meet.details.courseDifficulty??"—"}/10</div>
-      ${rows}
-    </div>
-  `);
+    </details>`).join('');
 }
 
 function openRecordBook() {
@@ -1763,7 +1685,7 @@ function openRecordBook() {
     b.nationalIndividualChampions,x=>`<li>${esc(x.name)} — ${x.year}</li>`,"No national individual champions yet."
   );
 
-  const winners=Object.values(b.careerWins).sort((a,b)=>b.wins-a.wins);
+  const winners=Object.values(b.careerWins).filter(x=>x.wins>0).sort((a,b)=>b.wins-a.wins);
   $('careerWinsDisplay').innerHTML=list(
     winners,x=>`<li>${esc(x.name)} — ${x.wins} wins</li>`,"No individual wins yet."
   );
@@ -1801,7 +1723,7 @@ function openSaveSlots() {
 
     let description="Empty save slot";
     if(save && !save.invalid){
-      description=`${save.school} ${save.mascot} · Season ${save.season} · ${save.difficulty.toUpperCase()}`;
+      description=`${save.school} ${save.mascot} · ${save.season} · ${save.difficulty.toUpperCase()}`;
     } else if(save?.invalid) {
       description="Unreadable save";
     }
@@ -1872,15 +1794,18 @@ function loadSlot(i) {
       delete a.hillRunning;
       delete a.strength;
       a.potential??=70;
-      a.consistency??=75;
+      a.consistency=Math.round(a.consistency??75);
       a.experience??=0;
       a.fatigue??=0;
       a.grade??=9;
     });
 
     g.difficulty??="medium";
+    g.stateQualified??=false;
+    g.stateIndividualQualifiers??=[];
     g.nxrQualified??=false;
     g.nxnQualified??=false;
+    g.nxnIndividualQualifiers??=[];
     g.stateFinish??=null;
     g.regularSeasonWins??=0;
     g.regularSeasonLosses??=0;
@@ -1900,6 +1825,26 @@ function loadSlot(i) {
         return !duplicate;
       });
       g.idx=Math.max(0,oldIndex-removedBeforeIndex);
+      const cifIndex=g.schedule.findIndex(meet=>meet.name==="California CIF Championship");
+      const hasRegional=g.schedule.some(meet=>meet.name==="Regional Championship");
+      if(cifIndex>=0&&!hasRegional&&!g.schedule[cifIndex].done){
+        g.schedule.splice(cifIndex,0,{
+          name:"Regional Championship",done:false,result:"",details:null,
+          type:"Championship",courseDifficulty:4
+        });
+        if(cifIndex<g.idx)g.idx++;
+      }
+    }
+
+    const completedRegional=g.schedule.find(meet=>meet.name==="Regional Championship"&&meet.done&&meet.details);
+    if(completedRegional){
+      const regionalStandings=completedRegional.details.standings||[];
+      const ourRegionalIndex=regionalStandings.findIndex(team=>team.name===g.school);
+      if(ourRegionalIndex>=0&&g.stateIndividualQualifiers.length===0){
+        g.stateQualified=ourRegionalIndex<4;
+        g.stateIndividualQualifiers=(completedRegional.details.allRunners||[])
+          .filter(r=>r.isUs&&r.place<=10).map(r=>r.athleteId);
+      }
     }
 
     repairScheduleCourseDifficulties(g.schedule);
