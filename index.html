@@ -256,7 +256,8 @@ body.dark .season-best-time{color:#fff}
         <option value="aerobic">Aerobic Development</option>
         <option value="low_thresh">Low Volume Threshold</option>
         <option value="high_thresh">High Volume Threshold</option>
-        <option value="speed">Speed Development</option>
+        <option value="high_speed">High Intensity Speed</option>
+        <option value="low_speed">Low Intensity Speed</option>
       </select>
 
       <button id="trainBtn" onclick="train()">Apply Training Week</button>
@@ -666,7 +667,7 @@ function saveCurrentGame() {
 
 function makeAthlete(fresh=false) {
   const d=difficultySettings[g?.difficulty||"medium"];
-  const talent=clamp(Math.round((fresh?rand(48,72):rand(43,79))*d.start),25,100);
+  const talent=clamp(Math.round(fresh?rand(48,80):rand(43,86)),25,100);
   const speed=clamp(Math.round((fresh?rand(45,68):rand(40,76))*d.start),25,100);
   const fitness=clamp(Math.round((fresh?rand(55,76):rand(48,82))*d.start),25,100);
 
@@ -686,6 +687,18 @@ function makeAthlete(fresh=false) {
     pr:null,
     results:[]
   };
+}
+
+function assignEliteFreshmanTalent(freshmen) {
+  if(!freshmen.length)return;
+  // Each incoming class usually has one elite talent, sometimes none or two,
+  // and only rarely three. This roll is independent of game difficulty.
+  const roll=Math.random();
+  const eliteCount=roll<.30?0:roll<.72?1:roll<.96?2:3;
+  const shuffled=shuffleArray([...freshmen]);
+  shuffled.slice(0,Math.min(eliteCount,shuffled.length)).forEach(a=>{
+    a.talent=Math.round(rand(88,98));
+  });
 }
 
 function experienceRating(experience) {
@@ -801,6 +814,7 @@ function start() {
   };
 
   g.roster=Array.from({length:14},()=>makeAthlete());
+  assignEliteFreshmanTalent(g.roster.filter(a=>a.grade===9));
   g.schedule=createSchedule();
 
   activeSlot = pendingSlot;
@@ -917,7 +931,8 @@ function trainingSpec() {
     aerobic:{fitness:1.5,speed:.05,fatigue:2,risk:.006,label:"Aerobic Development"},
     low_thresh:{fitness:2.3,speed:.08,fatigue:3,risk:.008,label:"Low Volume Threshold"},
     high_thresh:{fitness:3.4,speed:.10,fatigue:5,risk:.010,label:"High Volume Threshold"},
-    speed:{fitness:.15,speed:2.7,fatigue:6,risk:.012,label:"Speed Development"}
+    high_speed:{fitness:.15,speed:2.7,fatigue:7,risk:.012,label:"High Intensity Speed"},
+    low_speed:{fitness:.25,speed:1.25,fatigue:4,risk:.008,label:"Low Intensity Speed"}
   };
 
   const spec={...specs[mode]};
@@ -1198,7 +1213,9 @@ function makeOpponentTeamRatings(fieldType,count) {
     // California's CIF championship is treated as a state-level field.
     bands=[[87,93,count]];
   }else if(fieldType==="regional"){
-    bands=[[83,91,count]];
+    // Regionals are a smaller qualifying meet. A team averaging under
+    // 16:45 should normally be among the top four without tuning to its OVR.
+    bands=[[73,80,count]];
   }else if(fieldType==="conference"){
     bands=[[80,89,count]];
   }else{
@@ -1250,15 +1267,13 @@ function recordBookRace(runner) {
 /* ---------------- AT-LARGE QUALIFICATION SYSTEM ---------------- */
 
 function getAtLargeBaseChance(rank) {
-  if(rank===3)return 70;
-  if(rank===4)return 20;
-  if(rank===5)return 8;
-  if(rank===6)return 3;
-  if(rank>=7)return 1;
-  return 0;
+  // The top two teams qualify automatically. Third place is the only
+  // non-automatic team position eligible for an at-large bid.
+  return rank===3?70:0;
 }
 
 function calculateAtLargeChance(rank,average) {
+  if(rank!==3)return 0;
   let chance=getAtLargeBaseChance(rank);
 
   if(g.stateFinish===1){
@@ -1389,7 +1404,7 @@ function race() {
   });
 
   const teamScoring=ourRunners.length>=5;
-  const opponentCount=isNxn?15:isNxr?11:isState?8:isRegional?8:isConference?6:4;
+  const opponentCount=isNxn?15:isNxr?11:isState?10:isRegional?6:isConference?6:4;
   const fieldType=isNxn?"nxn":isCaliforniaCif?"cif":isState?"state":isNxr?"nxr":isRegional?"regional":isConference?"conference":"regular";
   const opponentRatings=makeOpponentTeamRatings(fieldType,opponentCount);
   const teams=[];
@@ -1468,7 +1483,7 @@ function race() {
     }
     if(!g.nxnQualified){
       g.nxnIndividualQualifiers=topOur.filter(r=>r.place<=5).map(r=>r.athleteId);
-      if(g.nxnIndividualQualifiers.length)log(`${g.nxnIndividualQualifiers.length} individual athlete(s) qualified for NXN by finishing in the overall top 5 at ${meet.name}.`);
+      if(g.nxnIndividualQualifiers.length)log(`${g.nxnIndividualQualifiers.length} individual athlete(s) qualified for NXN by finishing in the overall top 5 at ${meet.name}. The team did not qualify.`);
     }
     if(g.nxnQualified)log("Your team has qualified for Nike Cross Nationals!");
     else if(!g.nxnIndividualQualifiers.length)log("Your team and individual athletes did not qualify for Nike Cross Nationals this season.");
@@ -1589,6 +1604,7 @@ function nextSeason() {
     {length:Math.max(5,graduates+2)},
     ()=>makeAthlete(true)
   );
+  assignEliteFreshmanTalent(freshmen);
 
   g.roster.push(...freshmen);
 
