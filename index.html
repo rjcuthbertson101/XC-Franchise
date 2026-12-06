@@ -206,10 +206,6 @@ body.dark .season-best-time{color:#fff}
       <input id="school" placeholder="High School Name" maxlength="40">
     </div>
     <div>
-      <label>Mascot</label>
-      <input id="mascot" placeholder="Mascot" maxlength="30">
-    </div>
-    <div>
       <label>State</label>
       <select id="region"></select>
     </div>
@@ -458,14 +454,24 @@ const championshipCourseDifficulties = {
   "Nike Cross Nationals (NXN)":7
 };
 
+const championshipCompetitionLevels = {
+  "Conference Championship":"Low Level",
+  "Regional Championship":"Medium Level",
+  "State Championship":"High Level",
+  "CIF State Cross Country Championships":"Extreme Level",
+  "California CIF Championship":"Extreme Level",
+  "Nike Cross Nationals (NXN)":"Extreme Level"
+};
+
 function getFixedCourseDifficulty(name) {
-  if(championshipCourseDifficulties[name]!==undefined){
-    return championshipCourseDifficulties[name];
-  }
-
+  if(championshipCourseDifficulties[name]!==undefined)return championshipCourseDifficulties[name];
   if(name.startsWith("NXR ") && name.endsWith(" Championship"))return 4;
-  if(name==="California CIF Championship")return 4;
+  return null;
+}
 
+function getFixedCompetitionLevel(name) {
+  if(championshipCompetitionLevels[name])return championshipCompetitionLevels[name];
+  if(name.startsWith("NXR ") && name.endsWith(" Championship"))return "Extreme Level";
   return null;
 }
 
@@ -478,51 +484,49 @@ function shuffleArray(array) {
 }
 
 function assignScheduleCourseDifficulties(schedule) {
-  const ratings=[
-    randInt(1,4),
-    randInt(1,4),
-    randInt(1,4),
-    randInt(1,4),
-    randInt(5,7)
-  ];
-
+  const ratings=[randInt(1,4),randInt(1,4),randInt(1,4),randInt(1,4),randInt(5,7)];
   shuffleArray(ratings);
-
   let regularIndex=0;
-
   schedule.forEach(meet=>{
     const fixed=getFixedCourseDifficulty(meet.name);
-
-    if(fixed!==null){
-      meet.courseDifficulty=fixed;
-    }else if(meet.type==="Regular Season"){
-      meet.courseDifficulty=ratings[regularIndex]??randInt(1,4);
-      regularIndex++;
-    }else{
-      meet.courseDifficulty=3;
-    }
+    if(fixed!==null)meet.courseDifficulty=fixed;
+    else if(meet.type==="Regular Season")meet.courseDifficulty=ratings[regularIndex++]??randInt(1,4);
+    else meet.courseDifficulty=3;
   });
+  return schedule;
+}
 
+function assignScheduleCompetitionLevels(schedule) {
+  const regular=schedule.filter(m=>m.type==="Regular Season");
+  // Four regular-season meets are Low/Medium; one is always High or Extreme.
+  const levels=shuffleArray(["Low Level","Low Level","Medium Level","Medium Level",Math.random()<.72?"High Level":"Extreme Level"]);
+  let i=0;
+  schedule.forEach(meet=>{
+    const fixed=getFixedCompetitionLevel(meet.name);
+    meet.competitionLevel=fixed || (meet.type==="Regular Season" ? levels[i++] : "Medium Level");
+  });
   return schedule;
 }
 
 function repairScheduleCourseDifficulties(schedule) {
   if(!Array.isArray(schedule))return;
-
-  const missing=schedule.some(m=>!Number.isFinite(m.courseDifficulty));
-  if(missing){
-    assignScheduleCourseDifficulties(schedule);
-  }
-
+  if(schedule.some(m=>!Number.isFinite(m.courseDifficulty)))assignScheduleCourseDifficulties(schedule);
+  if(schedule.some(m=>!m.competitionLevel))assignScheduleCompetitionLevels(schedule);
   schedule.forEach(meet=>{
     const fixed=getFixedCourseDifficulty(meet.name);
     if(fixed!==null)meet.courseDifficulty=fixed;
+    const fixedLevel=getFixedCompetitionLevel(meet.name);
+    if(fixedLevel)meet.competitionLevel=fixedLevel;
     meet.courseDifficulty=clamp(Number(meet.courseDifficulty)||3,1,10);
   });
 }
 
 function courseDifficultyText(value) {
-  return `${value}/10 difficulty`;
+  return `${value}/10 course difficulty`;
+}
+
+function competitionLevelClass(level) {
+  return String(level||"").toLowerCase().replace(/\s+/g,"-");
 }
 
 function courseDifficultyClass(value) {
@@ -551,7 +555,6 @@ function getSaveDescription(slot) {
     const save = JSON.parse(data);
     return {
       school: save.school || "Unnamed Program",
-      mascot: save.mascot || "Unknown",
       season: save.season || 2026,
       difficulty: save.difficulty || "medium",
       record: `${save.w || 0}–${save.l || 0}`
@@ -599,7 +602,7 @@ function renderSaveSelection() {
       html += `
         <div class="save-slot">
           <span class="slot-number">SAVE SLOT ${i}</span>
-          <strong>${esc(save.school)} ${esc(save.mascot)}</strong>
+          <strong>${esc(save.school)}</strong>
           <span class="slot-description muted">
             ${save.season} · ${esc(save.difficulty.toUpperCase())} · Record ${save.record}
           </span>
@@ -629,7 +632,6 @@ function beginNewSave(slot) {
   $('game').classList.add('hidden');
   $('setup').classList.remove('hidden');
   $('school').value = '';
-  $('mascot').value = '';
   $('difficulty').value = 'medium';
   $('primary').value = '#173f75';
   $('secondary').value = '#f2b632';
@@ -778,15 +780,14 @@ function createSchedule() {
     type:index<5?"Regular Season":"Championship"
   }));
 
-  return assignScheduleCourseDifficulties(schedule);
+  assignScheduleCourseDifficulties(schedule);
+  return assignScheduleCompetitionLevels(schedule);
 }
 
 function start() {
   const school=$('school').value.trim();
-  const mascot=$('mascot').value.trim();
-
-  if(!school||!mascot){
-    alert("Enter a high school name and mascot.");
+  if(!school){
+    alert("Enter a high school name.");
     return;
   }
 
@@ -796,7 +797,7 @@ function start() {
   }
 
   g={
-    school,mascot,region:$('region').value,
+    school,region:$('region').value,
     p:$('primary').value,s:$('secondary').value,
     difficulty:$('difficulty').value,
     season:2026,w:0,l:0,titles:0,
@@ -824,7 +825,7 @@ function start() {
   $('setup').classList.add('hidden');
   $('game').classList.remove('hidden');
 
-  log(`The ${g.school} ${g.mascot} begin their ${g.difficulty} difficulty dynasty.`);
+  log(`${g.school} begins its ${g.difficulty} difficulty dynasty.`);
   render();
   saveCurrentGame();
   $('office').textContent = `New team created in Save Slot ${activeSlot}. Your progress will be saved to this slot.`;
@@ -858,7 +859,7 @@ function render() {
   document.documentElement.style.setProperty('--p',g.p);
   document.documentElement.style.setProperty('--s',g.s);
 
-  $('sub').textContent=`${g.school} ${g.mascot} · ${g.region}`;
+  $('sub').textContent=`${g.school} · ${g.region}`;
   $('seasonPill').textContent=`${g.season} · Slot ${activeSlot}`;
   $('year').textContent=g.season;
   $('record').textContent=`${g.w}–${g.l}`;
@@ -873,8 +874,8 @@ function render() {
   $('weekStatus').textContent=done
     ?"Season complete. Start your next season in the Coach's Office."
     :g.weeksLeft>0
-      ?`${g.weeksLeft} training week${g.weeksLeft===1?"":"s"} before ${next.name}. Course: ${courseDifficultyText(next.courseDifficulty)}.`
-      :`Race week: ${next.name}. Course: ${courseDifficultyText(next.courseDifficulty)}.`;
+      ?`${g.weeksLeft} training week${g.weeksLeft===1?"":"s"} before ${next.name}. ${next.competitionLevel} competition · ${courseDifficultyText(next.courseDifficulty)}.`
+      :`Race week: ${next.name}. ${next.competitionLevel} competition · ${courseDifficultyText(next.courseDifficulty)}.`;
 
   $('trainBtn').disabled=done||g.weeksLeft<=0;
   $('recBtn').disabled=done||g.weeksLeft<=0;
@@ -906,8 +907,8 @@ function render() {
       <div>
         <b>${i+1}. ${esc(m.name)}</b>
         <div class="muted">${m.done?esc(m.result):i===g.idx?(g.weeksLeft?"Upcoming":"Ready to race"):"Scheduled"}</div>
-        <span class="tag course ${courseDifficultyClass(m.courseDifficulty)}">
-          ${courseDifficultyText(m.courseDifficulty)} · ${courseDescription(m.courseDifficulty)}
+        <span class="tag course ${competitionLevelClass(m.competitionLevel)}">
+          ${esc(m.competitionLevel||"Medium Level")} Competition · ${courseDifficultyText(m.courseDifficulty)} · ${courseDescription(m.courseDifficulty)}
         </span>
       </div>
       ${m.done&&m.details?`<button class="alt sm" onclick="viewMeet(${i})">Results</button>`:""}
@@ -1167,7 +1168,7 @@ function coursePerformanceFactor(courseDifficulty) {
   return 1+((courseDifficulty-3)*.006);
 }
 
-function sim5k(rating,fatigue=0,isState=false,courseDifficulty=3,athlete=null) {
+function sim5k(rating,fatigue=0,isState=false,courseDifficulty=3,athlete=null,breakout=false) {
   const base=ratingToMinutes(rating);
   const consistencyFactor=athlete
     ? .5+(100-clamp(athlete.consistency??80,65,100))/70
@@ -1176,9 +1177,10 @@ function sim5k(rating,fatigue=0,isState=false,courseDifficulty=3,athlete=null) {
   const randomFactor=1+rand(-variation/2,variation/2);
   const fatigueFactor=1+fatigue*.0008;
   const courseFactor=coursePerformanceFactor(courseDifficulty);
+  const breakoutFactor=breakout?rand(.975,.989):1;
 
   return Number(
-    (base*randomFactor*fatigueFactor*courseFactor).toFixed(3)
+    (base*randomFactor*fatigueFactor*courseFactor*breakoutFactor).toFixed(3)
   );
 }
 
@@ -1194,41 +1196,37 @@ function ordinal(n) {
   return n+({1:"st",2:"nd",3:"rd"}[n%10]||"th");
 }
 
-function makeOpponentTeamRatings(fieldType,count) {
+function makeOpponentTeamRatings(fieldType,count,competitionLevel="Medium Level") {
   const ratings=[];
   let bands=[];
-
   if(fieldType==="state"){
-    // State fields are strong, but an elite in-state team should stand out.
-    bands=[[86,92,count]];
+    // Calibrated for a typical strong state field: roughly 16:10 around 15th
+    // and 16:50 around 50th on a neutral/fast course.
+    bands=[[84,90,count]];
   }else if(fieldType==="nxr"){
-    // A deep regional field: several elite front-running teams, a strong
-    // middle, and a few teams that are competitive but not national-caliber.
-    bands=[[97,99,2],[94,97,4],[91,94,3],[88,91,2]];
+    bands=[[97,99,2],[94,97,4],[91,94,3],[88,91,2],[85,89,3]];
   }else if(fieldType==="nxn"){
-    // NXN remains the deepest field, while leaving room for a sub-15:00
-    // five-runner average to contend for the national title.
-    bands=[[98,100,2],[95,98,4],[92,95,5],[89,93,4]];
+    bands=[[99,100,3],[96,99,5],[93,96,6],[90,94,4]];
   }else if(fieldType==="cif"){
-    // California's CIF championship is treated as a state-level field.
-    bands=[[87,93,count]];
+    // California's state championship is elite, but not quite as deep as NXR.
+    bands=[[94,97,3],[91,95,5],[88,92,4]];
   }else if(fieldType==="regional"){
-    // Regionals are a smaller qualifying meet. A team averaging under
-    // 16:45 should normally be among the top four without tuning to its OVR.
-    bands=[[73,80,count]];
+    // Slightly tougher than Conference, while keeping a sub-16:45 team
+    // strongly favored to finish in the top four.
+    bands=[[76,83,count]];
   }else if(fieldType==="conference"){
-    bands=[[80,89,count]];
+    bands=[[68,76,count]];
   }else{
-    bands=[[76,88,count]];
+    const level=competitionLevel||"Medium Level";
+    if(level==="Extreme Level")bands=[[93,98,Math.ceil(count*.25)],[89,94,count]];
+    else if(level==="High Level")bands=[[88,94,Math.ceil(count*.25)],[83,90,count]];
+    else if(level==="Medium Level")bands=[[77,86,count]];
+    else bands=[[68,79,count]];
   }
-
   bands.forEach(([min,max,teams])=>{
-    for(let i=0;i<teams&&ratings.length<count;i++){
-      ratings.push(rand(min,max));
-    }
+    for(let i=0;i<teams&&ratings.length<count;i++)ratings.push(rand(min,max));
   });
-
-  while(ratings.length<count)ratings.push(rand(80,90));
+  while(ratings.length<count)ratings.push(rand(78,88));
   return shuffleArray(ratings.slice(0,count));
 }
 
@@ -1351,6 +1349,9 @@ function race() {
   const isRegional=meet.name==="Regional Championship";
   const isConference=meet.name==="Conference Championship";
   const isRegular=meet.type==="Regular Season";
+  const competitionLevel=meet.competitionLevel||"Medium Level";
+  const isFastCourse=courseDifficulty<=3;
+  const breakoutEligible=isRegular&&isFastCourse&&(competitionLevel==="High Level"||competitionLevel==="Extreme Level");
   const stateIndividuals=g.stateIndividualQualifiers||[];
   const nxnIndividuals=g.nxnIndividualQualifiers||[];
 
@@ -1393,7 +1394,10 @@ function race() {
   }
 
   const ourRunners=eligible.map(a=>{
-    const time=sim5k(rate(a),a.fatigue,isState,courseDifficulty,a);
+    // High-pressure fields can produce a rare major breakthrough, but only
+    // when the course itself is fast. Competition and course speed stay separate.
+    const breakout=breakoutEligible&&Math.random()<.10;
+    const time=sim5k(rate(a),a.fatigue,isState,courseDifficulty,a,breakout);
     const splits=makeSplits(time);
     const isPr=!a.pr||time<a.pr;
     if(isPr)a.pr=time;
@@ -1404,9 +1408,10 @@ function race() {
   });
 
   const teamScoring=ourRunners.length>=5;
-  const opponentCount=isNxn?15:isNxr?11:isState?10:isRegional?6:isConference?6:4;
+  const opponentCount=isNxn?18:isCaliforniaCif?12:isNxr?14:isState?10:isRegional?7:isConference?4:
+    competitionLevel==="Extreme Level"?13:competitionLevel==="High Level"?10:competitionLevel==="Medium Level"?7:4;
   const fieldType=isNxn?"nxn":isCaliforniaCif?"cif":isState?"state":isNxr?"nxr":isRegional?"regional":isConference?"conference":"regular";
-  const opponentRatings=makeOpponentTeamRatings(fieldType,opponentCount);
+  const opponentRatings=makeOpponentTeamRatings(fieldType,opponentCount,competitionLevel);
   const teams=[];
   const allRunners=[...ourRunners];
   for(let i=0;i<opponentCount;i++){
@@ -1501,8 +1506,8 @@ function race() {
   meet.result=result;
   meet.details={standings,allRunners,courseDifficulty,teamRank:rank,teamScoring,individualOnly:!teamScoring};
   const topFinisher=topOur[0];
-  log(`${meet.name}: ${result}. Course difficulty ${courseDifficulty}/10. Top finisher: ${topFinisher.name} in ${fmt5k(topFinisher.time)}.`);
-  $('message').textContent=`${meet.name}: ${result}. Course difficulty: ${courseDifficulty}/10.`;
+  log(`${meet.name}: ${result}. ${competitionLevel} competition · Course difficulty ${courseDifficulty}/10. Top finisher: ${topFinisher.name} in ${fmt5k(topFinisher.time)}.`);
+  $('message').textContent=`${meet.name}: ${result}. ${competitionLevel} competition · Course difficulty: ${courseDifficulty}/10.`;
 
   if(isNxr&&!g.nxnQualified&&!g.nxnIndividualQualifiers.length){
     const nxnIndex=g.schedule.findIndex(m=>m.name.includes("NXN"));
@@ -1648,7 +1653,7 @@ function renderPastMeet(meet, season) {
       <summary><span>#${r.place} · ${esc(r.name)} ${r.isPr?"· PR":""}</span><b>${fmt5k(r.time)}</b></summary>
       <div class="split">Mile 1: <b>${fmtSplit(r.splits.mile1)}</b><br>Mile 2: <b>${fmtSplit(r.splits.mile2)}</b><br>Finish: <b>${fmt5k(r.time)}</b></div>
     </details>`).join('');
-  return `<div class="history-meet-results"><div class="muted">Course difficulty: ${meet.courseDifficulty??meet.details.courseDifficulty??"—"}/10</div>${teamResults}<h3>${esc(g.school)} Individual Results</h3>${athleteResults||'<p class="muted">No team athletes recorded.</p>'}</div>`;
+  return `<div class="history-meet-results"><div class="muted">${esc(meet.competitionLevel||"Medium Level")} competition · Course difficulty: ${meet.courseDifficulty??meet.details.courseDifficulty??"—"}/10</div>${teamResults}<h3>${esc(g.school)} Individual Results</h3>${athleteResults||'<p class="muted">No team athletes recorded.</p>'}</div>`;
 }
 
 function showHistory() {
@@ -1674,7 +1679,7 @@ function openRecordBook() {
 
   const b=g.recordBook;
   $('recordBookTitle').textContent=`${g.school} Record Book`;
-  $('recordBookSubtitle').textContent=`${g.mascot} · ${g.region} · ${getNxrRegion(g.region)}`;
+  $('recordBookSubtitle').textContent=`${g.region} · ${getNxrRegion(g.region)}`;
 
   $('schoolRecordDisplay').innerHTML=b.schoolRecord
     ?`<div class="record-time">${fmt5k(b.schoolRecord.time)}</div>
@@ -1739,7 +1744,7 @@ function openSaveSlots() {
 
     let description="Empty save slot";
     if(save && !save.invalid){
-      description=`${save.school} ${save.mascot} · ${save.season} · ${save.difficulty.toUpperCase()}`;
+      description=`${save.school} · ${save.season} · ${save.difficulty.toUpperCase()}`;
     } else if(save?.invalid) {
       description="Unreadable save";
     }
@@ -1894,7 +1899,7 @@ function deleteSlot(i) {
   }
 
   const save=getSaveDescription(i);
-  const label=save && !save.invalid ? `${save.school} ${save.mascot}` : `Save Slot ${i}`;
+  const label=save && !save.invalid ? save.school : `Save Slot ${i}`;
 
   const confirmed=confirm(
     `Are you sure you want to delete ${label} from Save Slot ${i}?\n\nThis will permanently erase this team from this browser. This action cannot be undone.`
