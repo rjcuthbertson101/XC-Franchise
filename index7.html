@@ -1,0 +1,2516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>XC Franchise 26</title>
+<style>
+:root {
+  --p:#173f75;
+  --s:#f2b632;
+  --bg:#f3f5f9;
+  --card:#ffffff;
+  --text:#172033;
+  --muted:#68758a;
+  --border:#e1e6ef;
+  --soft:#f2f6fb;
+  --green:#22a06b;
+  --red:#dc4545;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font:15px system-ui,sans-serif;transition:background .2s,color .2s
+}
+body.dark{
+  --bg:#101722;--card:#1b2635;--text:#e8edf5;
+  --muted:#a2afc1;--border:#344155;--soft:#263448;
+}
+header{
+  background:var(--p);color:white;
+  padding:20px max(18px,calc((100% - 1100px)/2));
+  border-bottom:5px solid var(--s);
+  position:relative;
+}
+main{max-width:1100px;margin:20px auto;padding:0 14px 50px}
+.card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:13px;padding:16px;margin-bottom:13px;
+  box-shadow:0 3px 12px #15233a08
+}
+.grid{display:grid;grid-template-columns:1.2fr .8fr;gap:13px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.stat{background:var(--soft);border-radius:9px;padding:10px}
+.stat b{font-size:22px;display:block}
+.muted,small{color:var(--muted)}
+.muted{font-size:13px}
+h1{margin:4px 0;font-size:29px}
+h2{font-size:18px;margin:0 0 12px}
+h3{font-size:15px;margin:14px 0 6px}
+label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:9px 0 4px}
+input,select{
+  width:100%;padding:9px;border:1px solid var(--border);
+  border-radius:8px;font:inherit;background:var(--card);color:var(--text)
+}
+button{
+  background:var(--p);color:white;border:0;border-radius:8px;
+  padding:10px 13px;font-weight:700;cursor:pointer;margin:5px 5px 0 0
+}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.alt{background:var(--soft);color:var(--text)}
+button.sm{padding:5px 8px;font-size:12px;margin:0}
+button.danger{background:#b83232}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.full{grid-column:1/-1}
+.athlete,.meet{padding:10px 0;border-bottom:1px solid var(--border)}
+.athlete{
+  display:flex;justify-content:space-between;align-items:center;
+  gap:10px;cursor:pointer
+}
+.athlete:hover{background:var(--soft)}
+.athlete small{display:block}
+.tag{
+  font-size:11px;background:var(--soft);
+  border-radius:20px;padding:3px 7px;display:inline-block
+}
+.tag.inj{background:#fde8e8;color:#b91c1c;font-weight:700}
+.tag.good{background:#dcfce7;color:#166534}
+.tag.course{margin-top:4px}
+.tag.hard-course{background:#fff0d5;color:#945800}
+.tag.fast-course{background:#dcfce7;color:#166534}
+.notice{
+  background:var(--soft);border-left:3px solid var(--s);
+  padding:10px;border-radius:6px;margin:10px 0;white-space:pre-line
+}
+.bar{
+  height:9px;background:#e6ebf1;border-radius:8px;
+  margin-top:6px;max-width:230px;overflow:hidden
+}
+.bar i{display:block;height:100%;transition:width .2s,background .2s}
+.log{max-height:190px;overflow:auto;font-size:13px}
+.log div{padding:6px 0;border-bottom:1px solid var(--border)}
+.res-box{
+  background:var(--soft);border:1px solid var(--border);
+  border-radius:8px;padding:10px;margin-top:10px;
+  font-size:13px;max-height:500px;overflow:auto
+}
+.res-row{
+  display:flex;justify-content:space-between;
+  padding:5px 0;border-bottom:1px solid var(--border);gap:10px
+}
+.res-row.us{font-weight:700;color:var(--p)}
+.hidden{display:none!important}
+.record-time{font-size:42px;font-weight:800;color:#111}
+body.dark .record-time{color:#fff}
+.record-list{padding-left:23px;margin:0}
+.record-list li{padding:8px 0;border-bottom:1px solid var(--border)}
+.modal-bg{
+  position:fixed;inset:0;background:#0009;z-index:20;
+  display:flex;align-items:center;justify-content:center;padding:14px
+}
+.modal{
+  width:min(600px,100%);max-height:90vh;overflow:auto;
+  background:var(--card);color:var(--text);border-radius:14px;padding:20px
+}
+.modal-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.profile-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
+.profile-stat{background:var(--soft);padding:10px;border-radius:8px}
+.profile-stat b{display:block;font-size:21px}
+details{border-bottom:1px solid var(--border);padding:7px 0}
+summary{cursor:pointer;font-weight:650}
+.history-season{padding:11px 0}
+.history-season>summary{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.history-season-content{padding:8px 0 2px 10px}
+.history-meet{margin:7px 0;padding:9px 10px;background:var(--soft);border:1px solid var(--border);border-radius:9px}
+.history-meet>summary{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.history-meet-results{padding:9px 3px 2px}
+.history-athlete{margin:5px 0;padding:7px 9px;background:var(--card);border-radius:7px}
+.history-athlete>summary{display:flex;justify-content:space-between;gap:12px}
+.history-meet-empty{padding:10px;color:var(--muted);font-size:13px}
+.split{font-size:12px;color:var(--muted);padding:6px 0}
+.settings-button{position:absolute;right:18px;top:18px}
+.save-slot{
+  border:1px solid var(--border);border-radius:12px;
+  padding:15px;margin:11px 0;background:var(--soft);
+}
+.save-slot strong{display:block;font-size:17px;margin-bottom:4px}
+.save-slot .slot-description{display:block;margin-bottom:9px}
+.slot-empty{border-style:dashed}
+.slot-number{
+  display:inline-block;background:var(--p);color:white;
+  border-radius:6px;padding:3px 8px;font-size:11px;margin-bottom:8px;
+}
+.slot-actions{display:flex;flex-wrap:wrap;gap:5px}
+.slot-actions button{margin:0}
+.title-brand{font-size:11px;letter-spacing:.16em;opacity:.8}
+.slot-screen-title{
+  text-align:center;padding:20px 10px 12px;
+}
+.slot-screen-title h2{font-size:25px;margin:0 0 6px}
+.slot-screen-title p{margin:0;color:var(--muted)}
+.slot-screen-actions{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.season-best-row{
+  display:flex;justify-content:space-between;align-items:center;
+  gap:10px;padding:9px 10px;border-bottom:1px solid var(--border);
+}
+.season-best-row:last-child{border-bottom:0}
+.season-best-year{font-weight:700}
+.season-best-time{font-weight:800;color:#111}
+body.dark .season-best-time{color:#fff}
+.ranking-controls{display:flex;gap:9px;flex-wrap:wrap;align-items:end;margin:12px 0}
+.ranking-controls>div{flex:1;min-width:170px}
+.ranking-tabs{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
+.ranking-tabs button.active{background:var(--s);color:#172033}
+.ranking-table{width:100%;border-collapse:collapse;font-size:13px}
+.ranking-table th,.ranking-table td{padding:9px 7px;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap}
+.ranking-table th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.ranking-table tr.rank-top{background:var(--soft);font-weight:700}
+.ranking-table tr.rank-click{cursor:pointer}
+.ranking-table tr.rank-click:hover{background:var(--soft)}
+.rank-number{font-weight:800;color:var(--p)}
+.rank-movement{font-size:12px;font-weight:700}
+.rank-up{color:#16834f}.rank-down{color:#c13b3b}.rank-new{color:var(--muted)}
+.ranking-scroll{overflow-x:auto}
+.profile-stat .rank-big{font-size:25px}
+@media(max-width:720px){.ranking-table th,.ranking-table td{padding:8px 5px;font-size:12px}}
+@media(max-width:720px){
+  .grid{grid-template-columns:1fr}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .form{grid-template-columns:1fr}
+  .full{grid-column:auto}
+  .profile-grid{grid-template-columns:1fr 1fr}
+  .settings-button{position:static;float:right}
+  .slot-actions button{flex:1}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <button class="settings-button alt" onclick="openSettings()">⚙ Settings</button>
+  <div class="title-brand">A CROSS-COUNTRY COACHING SIMULATION</div>
+  <div style="display:flex;justify-content:space-between;align-items:end;gap:10px;flex-wrap:wrap">
+    <div>
+      <h1>XC FRANCHISE 26</h1>
+      <div id="sub">Build a program. Build a legacy.</div>
+    </div>
+    <b id="seasonPill">Select a save file</b>
+  </div>
+</header>
+
+<main>
+
+<section id="saveSelectScreen" class="card">
+  <div class="slot-screen-title">
+    <h2>Choose Your Team</h2>
+    <p>Select a save file to continue or create a new team.</p>
+  </div>
+  <div id="mainSaveSlots"></div>
+  <div class="muted" style="text-align:center;margin-top:14px">
+    Your five save files are stored independently in this browser.
+  </div>
+</section>
+
+<section id="setup" class="card hidden">
+  <button class="alt sm" onclick="returnToSaveSelect()">← Back to Save Files</button>
+  <h2 style="margin-top:14px">Create Your Team</h2>
+  <p class="muted">Build your high school cross-country program and begin your coaching career.</p>
+  <div class="notice" id="newSaveNotice">Creating a new team.</div>
+  <div class="form">
+    <div class="full">
+      <label>High School Name</label>
+      <input id="school" placeholder="High School Name" maxlength="40">
+    </div>
+    <div>
+      <label>State</label>
+      <select id="region"></select>
+    </div>
+    <div>
+      <label>Primary Color</label>
+      <input id="primary" type="color" value="#173f75">
+    </div>
+    <div>
+      <label>Secondary Color</label>
+      <input id="secondary" type="color" value="#f2b632">
+    </div>
+    <div class="full">
+      <label>Difficulty</label>
+      <select id="difficulty">
+        <option value="easy">Easy</option>
+        <option value="medium" selected>Medium</option>
+        <option value="hard">Hard</option>
+      </select>
+      <p class="muted" id="difficultyDescription">Medium: Balanced starting ratings and development.</p>
+    </div>
+    <div class="full">
+      <label for="rosterSize">Team Size: <strong id="rosterSizeValue">20 runners</strong></label>
+      <input id="rosterSize" type="range" min="10" max="30" step="1" value="20">
+      <p class="muted">Your roster size stays constant each season. Every graduating senior is replaced by one freshman.</p>
+    </div>
+  </div>
+  <button onclick="start()">Create Team</button>
+</section>
+
+<div id="game" class="hidden">
+
+  <section class="card">
+    <div class="stats">
+      <div class="stat"><b id="year">2026</b><small>Season</small></div>
+      <div class="stat"><b id="record">0–0</b><small>Meet record</small></div>
+      <div class="stat"><b id="ovr">—</b><small>Team rating</small></div>
+      <div class="stat"><b id="titles">0</b><small>State titles</small></div>
+    </div>
+    <div class="muted" style="margin-top:9px" id="teamInfo"></div>
+  </section>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Team &amp; Training</h2>
+      <p class="muted" id="weekStatus"></p>
+
+      <label>Training Emphasis</label>
+      <select id="training">
+        <option value="aerobic">Aerobic Development</option>
+        <option value="low_thresh">Low Volume Threshold</option>
+        <option value="high_thresh">High Volume Threshold</option>
+        <option value="high_speed">High Intensity Speed</option>
+        <option value="low_speed">Low Intensity Speed</option>
+      </select>
+
+      <button id="trainBtn" onclick="train()">Apply Training Week</button>
+      <button id="recBtn" class="alt" onclick="recover()">Recovery Week</button>
+
+      <p id="message" class="notice">Your program is ready.</p>
+
+      <h3>Roster</h3>
+      <p class="muted">Select an athlete to view their profile and edit their name.</p>
+      <div id="roster"></div>
+    </section>
+
+    <section class="card">
+      <h2>Season Schedule</h2>
+      <div id="schedule"></div>
+      <button id="race" onclick="race()">Race Next Meet</button>
+      <div id="meetResults"></div>
+
+      <h3>Qualification Standards</h3>
+      <div class="notice" id="qualificationStandards"></div>
+
+      <button class="alt" onclick="showHistory()">Program History</button>
+      <button class="alt" onclick="showNationalRankings()">National Rankings</button>
+      <button class="alt" onclick="openRecordBook()">Record Book</button>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Coach's Office</h2>
+    <div id="office" class="notice">Your program is ready for its first season.</div>
+    <button class="alt" onclick="openSaveSlots()">Save / Load Games</button>
+    <button class="alt" onclick="returnToSaveSelect()">Return to Save Files</button>
+    <button id="next" onclick="nextSeason()" disabled>Start Next Season</button>
+  </section>
+
+  <section class="card">
+    <h2>Season Journal</h2>
+    <div id="journal" class="log"></div>
+  </section>
+</div>
+
+<section id="recordBookScreen" class="hidden">
+  <button class="alt" onclick="backToGame()">← Back to Game</button>
+  <section class="card">
+    <div class="muted">PROGRAM RECORDS</div>
+    <h2 id="recordBookTitle">Record Book</h2>
+    <div id="recordBookSubtitle" class="muted"></div>
+  </section>
+  <section class="card">
+    <h2>School Record — Individual 5K</h2>
+    <div id="schoolRecordDisplay"></div>
+  </section>
+  <section class="card">
+    <h2>Team State Champions</h2>
+    <ul id="teamChampionsDisplay" class="record-list"></ul>
+  </section>
+  <section class="card">
+    <h2>Individual State Champions</h2>
+    <ul id="individualChampionsDisplay" class="record-list"></ul>
+  </section>
+  <section class="card">
+    <h2>National Team Champions</h2>
+    <ul id="nationalTeamDisplay" class="record-list"></ul>
+  </section>
+  <section class="card">
+    <h2>National Individual Champions</h2>
+    <ul id="nationalIndividualDisplay" class="record-list"></ul>
+  </section>
+  <section class="card">
+    <h2>Most Individual Wins</h2>
+    <ol id="careerWinsDisplay" class="record-list"></ol>
+  </section>
+</section>
+
+<section id="historyScreen" class="hidden">
+  <button class="alt" onclick="backToGame()">← Back to Game</button>
+  <section class="card">
+    <h2>Program History</h2>
+    <div id="historyContent"></div>
+  </section>
+</section>
+
+<section id="rankingsScreen" class="hidden">
+  <button class="alt" onclick="backToGame()">← Back to Game</button>
+  <section class="card">
+    <div class="muted">NATIONAL CROSS-COUNTRY RANKINGS</div>
+    <h2>National Rankings</h2>
+    <p id="rankingsMeta" class="muted">Rankings update after each meet.</p>
+    <div class="ranking-controls">
+      <div>
+        <label for="rankingSeasonSelect">Season</label>
+        <select id="rankingSeasonSelect" onchange="renderNationalRankings()"></select>
+      </div>
+      <div>
+        <label for="rankingStateSelect">State</label>
+        <select id="rankingStateSelect" onchange="renderNationalRankings()">
+          <option value="all">All States</option>
+          <option>Alabama</option><option>Alaska</option><option>Arizona</option><option>Arkansas</option><option>California</option><option>Colorado</option>
+          <option>Connecticut</option><option>Delaware</option><option>District of Columbia</option><option>Florida</option><option>Georgia</option><option>Hawaii</option><option>Idaho</option>
+          <option>Illinois</option><option>Indiana</option><option>Iowa</option><option>Kansas</option><option>Kentucky</option><option>Louisiana</option><option>Maine</option>
+          <option>Maryland</option><option>Massachusetts</option><option>Michigan</option><option>Minnesota</option><option>Mississippi</option><option>Missouri</option><option>Montana</option>
+          <option>Nebraska</option><option>Nevada</option><option>New Hampshire</option><option>New Jersey</option><option>New Mexico</option><option>New York</option><option>North Carolina</option>
+          <option>North Dakota</option><option>Ohio</option><option>Oklahoma</option><option>Oregon</option><option>Pennsylvania</option><option>Rhode Island</option><option>South Carolina</option>
+          <option>South Dakota</option><option>Tennessee</option><option>Texas</option><option>Utah</option><option>Vermont</option><option>Virginia</option><option>Washington</option>
+          <option>West Virginia</option><option>Wisconsin</option><option>Wyoming</option>
+        </select>
+      </div>
+      <div>
+        <label for="rankingSearch">Search</label>
+        <input id="rankingSearch" placeholder="Search athletes or schools" oninput="renderNationalRankings()">
+      </div>
+      <div>
+        <label for="rankingSort">Sort by</label>
+        <select id="rankingSort" onchange="renderNationalRankings()">
+          <option value="rank">Rank</option>
+          <option value="performance">Performance</option>
+        </select>
+      </div>
+    </div>
+    <div class="ranking-tabs">
+      <button id="teamRankTab" class="active" onclick="setRankingTab('teams')">Top 100 Teams</button>
+      <button id="individualRankTab" class="alt" onclick="setRankingTab('individuals')">Top 500 Individuals</button>
+    </div>
+    <div id="nationalRankingContent"></div>
+  </section>
+</section>
+
+</main>
+
+<div id="athleteModal" class="modal-bg hidden">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>Athlete Profile</h2>
+      <button class="alt sm" onclick="closeAthlete()">✕</button>
+    </div>
+    <div id="athleteProfile"></div>
+  </div>
+</div>
+
+<div id="settingsModal" class="modal-bg hidden">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>Settings</h2>
+      <button class="alt sm" onclick="closeSettings()">✕</button>
+    </div>
+    <label>Dark Mode</label>
+    <select id="darkMode" onchange="setDarkMode(this.value)">
+      <option value="off">Off</option>
+      <option value="on">On</option>
+    </select>
+    <p class="muted">Your display preference is saved in this browser.</p>
+  </div>
+</div>
+
+<div id="saveModal" class="modal-bg hidden">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>Manage Save Files</h2>
+      <button class="alt sm" onclick="closeSaveSlots()">✕</button>
+    </div>
+    <p class="muted">Save your current team or switch to another save file.</p>
+    <div id="saveSlots"></div>
+  </div>
+</div>
+
+<div id="nationalTeamModal" class="modal-bg hidden">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>Team Profile</h2>
+      <button class="alt sm" onclick="closeNationalTeam()">✕</button>
+    </div>
+    <div id="nationalTeamProfile"></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+const $ = id => document.getElementById(id);
+const SAVE_PREFIX = "xcTeam26Slot";
+
+let g = null;
+let selectedAthlete = null;
+let activeSlot = null;
+let pendingSlot = null;
+let nationalRankingsTab = "teams";
+let nationalTeamLookup = new Map();
+let nationalAthleteLookup = new Map();
+
+const states = [
+"Alabama","Alaska","Arizona","Arkansas","California","Colorado",
+"Connecticut","Delaware","District of Columbia","Florida","Georgia",
+"Hawaii","Idaho","Illinois","Indiana","Iowa","Kansas","Kentucky",
+"Louisiana","Maine","Maryland","Massachusetts","Michigan","Minnesota",
+"Mississippi","Missouri","Montana","Nebraska","Nevada","New Hampshire",
+"New Jersey","New Mexico","New York","North Carolina","North Dakota",
+"Ohio","Oklahoma","Oregon","Pennsylvania","Rhode Island",
+"South Carolina","South Dakota","Tennessee","Texas","Utah","Vermont",
+"Virginia","Washington","West Virginia","Wisconsin","Wyoming"
+];
+
+$('region').innerHTML = states.map(s => `<option>${s}</option>`).join('');
+
+const first = `James William Benjamin Alexander Daniel Michael Matthew Samuel Jacob Joseph Andrew Christopher David Jonathan Nicholas Anthony Ryan Tyler Nathan Ethan Noah Liam Lucas Mason Logan Owen Caleb Elijah Isaac Gabriel Thomas Henry Jack Luke Charles John Robert George Edward Adam Aaron Dylan Connor Evan Brandon Justin Austin Zachary Jordan Christian Cameron Hunter Gavin Blake Cole Carter Wyatt Grayson Aiden Adrian Julian Sebastian Dominic Theodore Leo Miles Eli Ezra Wesley Bennett Parker Cooper Chase Carson Colin Ian Eric Derek Patrick Sean Brian Kevin Steven Scott Mark Paul Peter Timothy Vincent Victor Marcus Maxwell Harrison Elliott Graham Grant Reid Spencer Trevor Frederick Arthur Louis Simon Joel Micah Jonah Jeremiah Ezekiel Josiah Silas Asher Levi Jude Finn Felix Rowan Emmett Everett Declan Nolan Beckett Sawyer Easton Tucker Brooks Camden Damian Xavier Tristan Preston Garrett Landon Hudson Dawson Malcolm Ashton Brady Bryce Cody Jesse Jeremy Kyle Shane Seth Troy Wade Mitchell Nathaniel Bradley Russell Raymond Jeffrey Gregory Kenneth Lawrence Martin Oscar Calvin Dean Franklin Holden Sterling Warren Fletcher Conrad Gideon Tobias Desmond Emerson Quentin Sullivan Anderson Callum`.split(' ');
+
+const last = `Smith Johnson Williams Brown Jones Miller Davis Wilson Anderson Taylor Thomas Moore Martin Jackson Thompson White Harris Clark Lewis Robinson Walker Young Allen King Wright Scott Torres Hill Green Adams Baker Nelson Carter Mitchell Perez Roberts Turner Phillips Campbell Parker Evans Edwards Collins Stewart Morris Murphy Cook Rogers Morgan Peterson Cooper Reed Bailey Bell Gomez Kelly Howard Ward Cox Richardson Wood Watson Brooks Bennett Gray James Reyes Cruz Hughes Price Myers Long Foster Sanders Ross Powell Sullivan Russell Ortiz Jenkins Perry Butler Barnes Fisher Henderson Coleman Simmons Patterson Jordan Reynolds Hamilton Graham Kim Gonzalez Alexander Wallace Griffin West Cole Hayes Bryant Ellis Stevens Murray Ford Marshall Owens McDonald Harrison Gibson Mcdaniel Wells Webb Simpson Stevenson Tucker Porter Hunter Hicks Crawford Henry Boyd Mason Morales Kennedy Warren Dixon Ramos Reeves Burns Gordon Shaw Holmes Rice Robertson Hunt Black Daniels Palmer Mills Nichols Grant Knight Ferguson Rose Stone Hawkins Dunn Perkins Hudson Spencer Gardner Stephens Payne Pierce Berry Matthews Arnold Wagner Willis Ray Watkins Olson Carroll Duncan Snyder Hart Cunningham Bradley Lane Andrews Ruiz Harper Fox Riley Armstrong Carpenter Weaver Greene Lawrence Elliott Chavez Sims Austin Peters Kelley Franklin Lawson Fields Gutierrez Ryan Schmidt Carr Vasquez Castillo Wheeler Chapman Oliver Montgomery Richards Williamson Johnston Banks Meyer Bishop McCoy Howell Alvarez Morrison Hansen Fernandez Garza Harvey Little Burton Stanley Frazier Mendoza George Freeman Davidson May Pope Anderson Caldwell Graves Holland Cross Woods Shelton Barrett Doyle Wade`.split(' ');
+
+const regularMeetNames = `Creekside Invitational|Lakeside XC Classic|Hilltop Invitational|Meadowbrook Invitational|Woodland XC Classic|Rolling Hills Invitational|River Valley XC Challenge|Highland Invitational|Canyon Creek Classic|Granite Ridge Invitational|Silver Oak XC Classic|Golden Trail Invitational|Black Bear XC Classic|Red Clay Invitational|Copperhead XC Challenge|Bluegrass Invitational|Magnolia XC Classic|Palmetto Invitational|Heartland XC Classic|Southeastern Distance Challenge|Southern Showcase|Regional Distance Invitational|State Line XC Classic|County Line Invitational|Capital City XC Classic|Hometown Invitational|Community XC Challenge|Founders Invitational|Scholars XC Classic|Academic Invitational|Collegiate Challenge|Varsity Distance Classic|Rivalry Run Invitational|Headwaters XC Classic|Longleaf Invitational|Crosswinds XC Challenge|Windmill Invitational|Prairie View XC Classic|Timber Ridge Invitational|Stonebridge XC Classic|Crestview Invitational|Oak Ridge XC Challenge|Silver Creek Invitational|High Point XC Classic|Blue Mountain Invitational|Redstone XC Challenge|The Running Grounds Invitational|The Distance Project XC Classic|Pioneer Invitational|Legends XC Classic|Southern Distance Classic|Blue Ridge Invitational|Riverside XC Invitational|Timberland Invitational|Pine Valley Invitational|Cedar Creek Classic|Oakwood Invitational|Mountain View XC Classic|Warrior Invitational|Bulldog XC Classic|Tiger Invitational|Eagle Challenge|Patriot Invitational|Rebel Run Invitational|Falcon XC Classic|Wildcat Invitational|Spartan Distance Classic|Mustang Invitational|Panther XC Challenge|Bear Creek Invitational|Wolfpack Classic|Hurricane Invitational|Thunderbird XC Classic|Ridge Runner Invitational|Crossroads Invitational|Gateway XC Classic|Heritage Invitational|Tradition XC Invitational|Legacy Invitational|Unity XC Classic|Victory Invitational|Pinnacle Invitational|Frontier XC Challenge|Endurance Invitational|Distance Festival|Mile Marker Invitational|Five Star XC Classic|All-Terrain Invitational|Open Road XC Challenge|Iron Horse Invitational`.split('|');
+
+const rivalA = ["Oak","Central","North","West","South","East","St. Jude","Pine","Cedar","Valley","Summit","Brook","Mountain","Lake","Creek","River","Forest","Hill"];
+const rivalB = ["High","Prep","Academy","Catholic","Christian","Memorial","Tech","School"];
+
+const regions = {
+  "NXR Midwest":["Indiana","Illinois","Ohio","Michigan","Missouri"],
+  "NXR Heartland":["Iowa","Kansas","Minnesota","Nebraska","North Dakota","South Dakota","Wisconsin"],
+  "NXR Northwest":["Alaska","Hawaii","Idaho","Montana","Oregon","Washington","Wyoming"],
+  "NXR Northeast":["Connecticut","Maine","Massachusetts","New Hampshire","New Jersey","New York","Pennsylvania","Rhode Island","Vermont"],
+  "NXR Southwest":["Arizona","Colorado","Nevada","New Mexico","Utah"],
+  "NXR South":["Arkansas","Louisiana","Mississippi","Oklahoma","Texas"],
+  "NXR Southeast":["Alabama","Delaware","Florida","Georgia","Kentucky","Maryland","North Carolina","South Carolina","Tennessee","Virginia","West Virginia","District of Columbia"]
+};
+
+const pick = a => a[Math.floor(Math.random()*a.length)];
+const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
+const rand = (min,max) => min+Math.random()*(max-min);
+const randInt = (min,max) => Math.floor(rand(min,max+1));
+const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function fmt5k(minutes) {
+  const sec=Math.round(minutes*600)/10;
+  return `${Math.floor(sec/60)}:${(sec%60).toFixed(1).padStart(4,'0')}`;
+}
+
+function fmtSplit(minutes) {
+  const sec=Math.round(minutes*60);
+  return `${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`;
+}
+
+function getNxrRegion(state) {
+  if(state==="California") return "California CIF";
+  return Object.keys(regions).find(region=>regions[region].includes(state)) || "NXR Southeast";
+}
+
+const difficultySettings = {
+  easy:{start:1.12,gain:1.2,injuryMultiplier:.85,description:"Easy: Higher starting ratings, faster development, and fewer injuries."},
+  medium:{start:1,gain:1,injuryMultiplier:1,description:"Medium: Balanced starting ratings and in-season development, with no offseason development."},
+  hard:{start:.87,gain:1.2,injuryMultiplier:1.2,description:"Hard: Lower starting ratings, stronger national competition, higher injury risk, and no offseason development. Training is your main path to improvement."}
+};
+
+/* ---------------- COURSE DIFFICULTY SYSTEM ---------------- */
+
+const championshipCourseDifficulties = {
+  "Conference Championship":3,
+  "Regional Championship":4,
+  "State Championship":3,
+  "CIF State Cross Country Championships":3,
+  "Nike Cross Nationals (NXN)":5
+};
+
+const championshipCompetitionLevels = {
+  "Conference Championship":"Low Level",
+  "Regional Championship":"Medium Level",
+  "State Championship":"High Level",
+  "CIF State Cross Country Championships":"Extreme Level",
+  "California CIF Championship":"Extreme Level",
+  "Nike Cross Nationals (NXN)":"Extreme Level"
+};
+
+function getFixedCourseDifficulty(name) {
+  if(championshipCourseDifficulties[name]!==undefined)return championshipCourseDifficulties[name];
+  if(name.startsWith("NXR ") && name.endsWith(" Championship"))return 4;
+  return null;
+}
+
+function getFixedCompetitionLevel(name) {
+  if(championshipCompetitionLevels[name])return championshipCompetitionLevels[name];
+  if(name.startsWith("NXR ") && name.endsWith(" Championship"))return "Extreme Level";
+  return null;
+}
+
+function shuffleArray(array) {
+  for(let i=array.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [array[i],array[j]]=[array[j],array[i]];
+  }
+  return array;
+}
+
+function assignScheduleCourseDifficulties(schedule) {
+  const ratings=[randInt(1,4),randInt(1,4),randInt(1,4),randInt(1,4),randInt(5,7)];
+  shuffleArray(ratings);
+  let regularIndex=0;
+  schedule.forEach(meet=>{
+    const fixed=getFixedCourseDifficulty(meet.name);
+    if(fixed!==null)meet.courseDifficulty=fixed;
+    else if(meet.type==="Regular Season")meet.courseDifficulty=ratings[regularIndex++]??randInt(1,4);
+    else meet.courseDifficulty=3;
+  });
+  return schedule;
+}
+
+function assignScheduleCompetitionLevels(schedule) {
+  const regular=schedule.filter(m=>m.type==="Regular Season");
+  // Four regular-season meets are Low/Medium; one is always High or Extreme.
+  const levels=shuffleArray(["Low Level","Low Level","Medium Level","Medium Level",Math.random()<.72?"High Level":"Extreme Level"]);
+  let i=0;
+  schedule.forEach(meet=>{
+    const fixed=getFixedCompetitionLevel(meet.name);
+    meet.competitionLevel=fixed || (meet.type==="Regular Season" ? levels[i++] : "Medium Level");
+  });
+  return schedule;
+}
+
+function repairScheduleCourseDifficulties(schedule) {
+  if(!Array.isArray(schedule))return;
+  if(schedule.some(m=>!Number.isFinite(m.courseDifficulty)))assignScheduleCourseDifficulties(schedule);
+  if(schedule.some(m=>!m.competitionLevel))assignScheduleCompetitionLevels(schedule);
+  schedule.forEach(meet=>{
+    const fixed=getFixedCourseDifficulty(meet.name);
+    if(fixed!==null)meet.courseDifficulty=fixed;
+    const fixedLevel=getFixedCompetitionLevel(meet.name);
+    if(fixedLevel)meet.competitionLevel=fixedLevel;
+    meet.courseDifficulty=clamp(Number(meet.courseDifficulty)||3,1,10);
+  });
+}
+
+function courseDifficultyText(value) {
+  return `${value}/10 course difficulty`;
+}
+
+function competitionLevelClass(level) {
+  return String(level||"").toLowerCase().replace(/\s+/g,"-");
+}
+
+function courseDifficultyClass(value) {
+  return value>=5?"hard-course":"fast-course";
+}
+
+function courseDescription(value) {
+  if(value<=2)return "Very fast";
+  if(value<=4)return "Fast";
+  if(value<=6)return "Moderately challenging";
+  if(value<=8)return "Difficult";
+  return "Extremely difficult";
+}
+
+/* ---------------- SAVE FILE SELECTION ---------------- */
+
+function getSaveData(slot) {
+  return localStorage.getItem(`${SAVE_PREFIX}${slot}`);
+}
+
+function getSaveDescription(slot) {
+  const data = getSaveData(slot);
+  if (!data) return null;
+
+  try {
+    const save = JSON.parse(data);
+    return {
+      school: save.school || "Unnamed Program",
+      season: save.season || 2026,
+      difficulty: save.difficulty || "medium",
+      record: `${save.w || 0}–${save.l || 0}`
+    };
+  } catch (e) {
+    return {invalid:true};
+  }
+}
+
+function renderSaveSelection() {
+  $('saveSelectScreen').classList.remove('hidden');
+  $('setup').classList.add('hidden');
+  $('game').classList.add('hidden');
+  $('recordBookScreen').classList.add('hidden');
+  $('historyScreen').classList.add('hidden');
+  $('rankingsScreen').classList.add('hidden');
+  $('seasonPill').textContent = "Select a save file";
+  $('sub').textContent = "Build a program. Build a legacy.";
+
+  let html = '';
+
+  for (let i=1; i<=5; i++) {
+    const save = getSaveDescription(i);
+
+    if (!save) {
+      html += `
+        <div class="save-slot slot-empty">
+          <span class="slot-number">SAVE SLOT ${i}</span>
+          <strong>Empty Save Slot</strong>
+          <span class="slot-description muted">No team has been created here.</span>
+          <div class="slot-actions">
+            <button onclick="beginNewSave(${i})">＋ Create New Team</button>
+          </div>
+        </div>`;
+    } else if (save.invalid) {
+      html += `
+        <div class="save-slot">
+          <span class="slot-number">SAVE SLOT ${i}</span>
+          <strong>Unreadable Save</strong>
+          <span class="slot-description muted">This save file could not be read.</span>
+          <div class="slot-actions">
+            <button class="danger" onclick="deleteSlot(${i})">Delete Save</button>
+          </div>
+        </div>`;
+    } else {
+      html += `
+        <div class="save-slot">
+          <span class="slot-number">SAVE SLOT ${i}</span>
+          <strong>${esc(save.school)}</strong>
+          <span class="slot-description muted">
+            ${save.season} · ${esc(save.difficulty.toUpperCase())} · Record ${save.record}
+          </span>
+          <div class="slot-actions">
+            <button onclick="loadSlot(${i})">▶ Play</button>
+            <button class="danger" onclick="deleteSlot(${i})">Delete</button>
+          </div>
+        </div>`;
+    }
+  }
+
+  $('mainSaveSlots').innerHTML = html;
+}
+
+function beginNewSave(slot) {
+  if (getSaveData(slot)) {
+    alert("That save slot is already occupied.");
+    renderSaveSelection();
+    return;
+  }
+
+  pendingSlot = slot;
+  activeSlot = slot;
+  g = null;
+
+  $('saveSelectScreen').classList.add('hidden');
+  $('game').classList.add('hidden');
+  $('setup').classList.remove('hidden');
+  $('school').value = '';
+  $('difficulty').value = 'medium';
+  $('primary').value = '#173f75';
+  $('secondary').value = '#f2b632';
+  $('difficultyDescription').textContent = difficultySettings.medium.description;
+  $('newSaveNotice').textContent = `You are creating a new team in Save Slot ${slot}.`;
+  $('seasonPill').textContent = `New Save · Slot ${slot}`;
+}
+
+function returnToSaveSelect() {
+  if (g && activeSlot) {
+    const shouldSave = confirm("Save your current progress before returning to the save selection screen?");
+    if (shouldSave) saveCurrentGame();
+  }
+
+  closeSaveSlots();
+  closeAthlete();
+  $('recordBookScreen').classList.add('hidden');
+  $('historyScreen').classList.add('hidden');
+  $('rankingsScreen').classList.add('hidden');
+  renderSaveSelection();
+}
+
+function saveCurrentGame() {
+  if (!g || !activeSlot) return false;
+
+  try {
+    localStorage.setItem(`${SAVE_PREFIX}${activeSlot}`, JSON.stringify(g));
+    return true;
+  } catch (e) {
+    alert("Unable to save. Browser storage may be full.");
+    return false;
+  }
+}
+
+/* ---------------- GAME SETUP ---------------- */
+
+function makeAthlete(fresh=false) {
+  const d=difficultySettings[g?.difficulty||"medium"];
+  const talent=clamp(Math.round(fresh?rand(48,80):rand(43,86)),25,100);
+  const speed=clamp(Math.round((fresh?rand(45,68):rand(40,76))*d.start),25,100);
+  const fitness=clamp(Math.round((fresh?rand(55,76):rand(48,82))*d.start),25,100);
+
+  return {
+    id:Math.random().toString(36).slice(2),
+    name:`${pick(first)} ${pick(last)}`,
+    grade:fresh?9:9+Math.floor(Math.random()*4),
+    talent,
+    speed,
+    fitness,
+    potential:Math.floor(rand(55,96)),
+    consistency:Math.floor(rand(65,96)),
+    experience:fresh?0:Math.floor(rand(0,3)),
+    fatigue:Math.floor(rand(0,7)),
+    injuryWeeks:0,
+    injuryLabel:"",
+    pr:null,
+    results:[]
+  };
+}
+
+function assignEliteFreshmanTalent(freshmen) {
+  if(!freshmen.length)return;
+  // Each incoming class usually has one elite talent, sometimes none or two,
+  // and only rarely three. This roll is independent of game difficulty.
+  const roll=Math.random();
+  const eliteCount=roll<.30?0:roll<.72?1:roll<.96?2:3;
+  const shuffled=shuffleArray([...freshmen]);
+  shuffled.slice(0,Math.min(eliteCount,shuffled.length)).forEach(a=>{
+    a.talent=Math.round(rand(88,98));
+  });
+}
+
+function experienceRating(experience) {
+  return 50 + clamp(Number(experience)||0,0,5)*10;
+}
+
+function baseRate(a) {
+  return clamp(Math.round(
+    a.fitness*.65+
+    a.speed*.20+
+    a.talent*.05+
+    experienceRating(a.experience)*.10
+  ),1,100);
+}
+
+function fatiguePenalty(a) {
+  return Math.round(a.fatigue*.12);
+}
+
+function rate(a) {
+  return clamp(baseRate(a)-fatiguePenalty(a),1,100);
+}
+
+function teamRate() {
+  const top=g.roster.filter(a=>!a.injuryWeeks)
+    .sort((a,b)=>rate(b)-rate(a)).slice(0,7);
+  if(!top.length)return 0;
+  return Math.round(top.reduce((s,a)=>s+rate(a),0)/top.length);
+}
+
+/* ---------------- NATIONAL RANKINGS ENGINE ---------------- */
+
+const nationalSpreadAnchors=[
+  [83,67],[84.2,65],[85.5,60],[87.5,59],
+  [90,47],[91.5,47],[93.5,46],[94.5,45],[97,35]
+];
+
+function nationalSpreadSeconds(quality){
+  if(quality<=nationalSpreadAnchors[0][0])return nationalSpreadAnchors[0][1];
+  for(let i=0;i<nationalSpreadAnchors.length-1;i++){
+    const [q1,s1]=nationalSpreadAnchors[i], [q2,s2]=nationalSpreadAnchors[i+1];
+    if(quality<=q2){
+      const t=(quality-q1)/(q2-q1);
+      return s1+(s2-s1)*t;
+    }
+  }
+  return nationalSpreadAnchors[nationalSpreadAnchors.length-1][1];
+}
+
+function createNationalDatabase(){
+  const teams=[];
+  let athleteNumber=1;
+  const nationalStates=states.filter(state=>state!=="District of Columbia");
+  nationalStates.forEach((state,stateIndex)=>{
+    const usedNames=new Set();
+    for(let localIndex=0;localIndex<12;localIndex++){
+      let school=`${pick(rivalA)} ${pick(rivalB)} High School`;
+      if(usedNames.has(school))school+=` ${localIndex+1}`;
+      usedNames.add(school);
+      const seed=Math.random();
+      // A fixed, save-specific national strength distribution creates a realistic
+      // spread of programs without assigning performance times by rank position.
+      const quality=83+10*seed*seed+4*Math.pow(seed,100);
+      const baseTime=ratingToMinutes(quality)*60+rand(-1.2,1.2);
+      const spread=nationalSpreadSeconds(quality)/1.8;
+      const offsets=[-1.8,0,.3,.6,.9,2,2.5,3,3.5,4];
+      const jitter=Array.from({length:5},()=>rand(-1.1,1.1));
+      const jitterMean=jitter.reduce((sum,x)=>sum+x,0)/5;
+      const team={
+        id:`T${stateIndex*12+localIndex+1}`,
+        name:school,
+        state,
+        quality,
+        baseTime,
+        spread,
+        athletes:[]
+      };
+      for(let i=0;i<10;i++){
+        team.athletes.push({
+          id:`N${athleteNumber++}`,
+          name:`${pick(first)} ${pick(last)}`,
+          grade:9+Math.floor(Math.random()*4),
+          offset:offsets[i]*spread+(i<5?jitter[i]-jitterMean:rand(-1.5,1.5))
+        });
+      }
+      teams.push(team);
+    }
+  });
+  return {teams};
+}
+
+function buildNationalLookups(){
+  nationalTeamLookup=new Map();
+  nationalAthleteLookup=new Map();
+  (g.nationalDatabase?.teams||[]).forEach(team=>{
+    nationalTeamLookup.set(team.id,team);
+    team.athletes.forEach(athlete=>nationalAthleteLookup.set(athlete.id,{athlete,team}));
+  });
+}
+
+function ensureNationalData(){
+  if(!g.nationalDatabase||!Array.isArray(g.nationalDatabase.teams)){
+    g.nationalDatabase=createNationalDatabase();
+  }
+  g.nationalRankingHistory??=[];
+  g.nationalArchive??={};
+
+  // Migrate older weekly snapshots into one final snapshot per completed season.
+  // The newest snapshot from the active, unfinished season remains temporary
+  // so live roster/result rank labels can still update without entering history.
+  if(g.nationalRankingHistoryVersion!==2){
+    const completedSeasons=new Set((g.hist||[]).map(item=>Number(item.season)));
+    const finals=new Map();
+    let currentSnapshot=g.currentNationalRanking?.actualTimes?g.currentNationalRanking:null;
+    for(const snapshot of g.nationalRankingHistory){
+      if(!snapshot?.actualTimes)continue;
+      const season=Number(snapshot.season);
+      if(!Number.isFinite(season))continue;
+      if(completedSeasons.has(season))finals.set(season,{...snapshot,final:true});
+      else if(season===Number(g.season))currentSnapshot={...snapshot,final:false};
+    }
+    g.nationalRankingHistory=Array.from(finals.values()).sort((a,b)=>a.season-b.season);
+    g.currentNationalRanking=currentSnapshot&&Number(currentSnapshot.season)===Number(g.season)&&!completedSeasons.has(Number(g.season))
+      ?currentSnapshot:null;
+    g.nationalRankingHistoryVersion=2;
+  }
+  buildNationalLookups();
+}
+
+function athleteActualSeasonBestSeconds(a,season=g.season){
+  const results=(a.results||[]).filter(r=>Number(r.year)===Number(season)&&Number.isFinite(Number(r.time))&&Number(r.time)>0);
+  if(!results.length)return null;
+  return Math.min(...results.map(r=>Number(r.time)*60));
+}
+
+function getSnapshotTeamRows(snapshot){
+  if(Array.isArray(snapshot?.allTeamRows)){
+    return snapshot.allTeamRows.map(entry=>{
+      if(!Array.isArray(entry))return entry;
+      const team=nationalTeamLookup.get(entry[0]);
+      return team?{id:entry[0],name:team.name,state:team.state,avgTime:entry[1],isPlayer:false}:null;
+    }).filter(Boolean);
+  }
+  // Backfill the active season from its saved meet-best values when opening a
+  // save created before full state tables were stored.
+  if(snapshot&&Number(snapshot.season)===Number(g?.season)&&g?.nationalDatabase?.teams){
+    const rows=[];
+    g.nationalDatabase.teams.forEach(team=>{
+      const times=team.athletes.filter(a=>a.seasonBestSeason===snapshot.season&&Number.isFinite(a.seasonBest)).map(a=>a.seasonBest).sort((a,b)=>a-b).slice(0,5);
+      if(times.length===5)rows.push({id:team.id,name:team.name,state:team.state,avgTime:times.reduce((sum,t)=>sum+t,0)/5,isPlayer:false});
+    });
+    if(Number.isFinite(snapshot.playerTeamAvg))rows.push({id:"PLAYER",name:g.school,state:g.region,avgTime:snapshot.playerTeamAvg,isPlayer:true});
+    return rows.sort((a,b)=>a.avgTime-b.avgTime);
+  }
+  return snapshot?.teamRows||[];
+}
+
+function getSnapshotIndividualRows(snapshot){
+  if(Array.isArray(snapshot?.allIndividualRows)){
+    return snapshot.allIndividualRows.map(entry=>{
+      if(!Array.isArray(entry))return entry;
+      const found=nationalAthleteLookup.get(entry[0]);
+      return found?{id:entry[0],name:found.athlete.name,school:found.team.name,state:found.team.state,grade:found.athlete.grade,time:entry[1],isPlayer:false}:null;
+    }).filter(Boolean);
+  }
+  // Player results and generated national bests are still available for the
+  // active season, so older active-season saves can show full state tables.
+  if(snapshot&&Number(snapshot.season)===Number(g?.season)&&g?.nationalDatabase?.teams){
+    const rows=[];
+    g.nationalDatabase.teams.forEach(team=>team.athletes.forEach(a=>{
+      if(a.seasonBestSeason===snapshot.season&&Number.isFinite(a.seasonBest))rows.push({id:a.id,name:a.name,school:team.name,state:team.state,grade:a.grade,time:a.seasonBest,isPlayer:false});
+    }));
+    g.roster.filter(a=>a.grade<=12).forEach(a=>{
+      const best=athleteActualSeasonBestSeconds(a,snapshot.season);
+      if(best!==null)rows.push({id:`P:${a.id}`,name:a.name,school:g.school,state:g.region,grade:a.grade,time:best,isPlayer:true,athleteId:a.id});
+    });
+    return rows.sort((a,b)=>a.time-b.time);
+  }
+  return snapshot?.individualRows||[];
+}
+
+function getSnapshotTeamRow(id,snapshot){
+  return getSnapshotTeamRows(snapshot).find(row=>row.id===id)||null;
+}
+
+function getSnapshotIndividualRow(id,snapshot){
+  return getSnapshotIndividualRows(snapshot).find(row=>row.id===id)||null;
+}
+
+function getSnapshotTeamIds(snapshot){
+  return getSnapshotTeamRows(snapshot).map(row=>row.id);
+}
+
+function getSnapshotIndividualIds(snapshot){
+  return getSnapshotIndividualRows(snapshot).map(row=>row.id);
+}
+
+function getRankingSnapshots(){
+  const snapshots=[...(g?.nationalRankingHistory||[])];
+  const current=g?.currentNationalRanking;
+  if(current?.actualTimes&&Number(current.season)===Number(g.season)&&!snapshots.some(s=>Number(s.season)===Number(current.season))){
+    snapshots.push(current);
+  }
+  return snapshots.sort((a,b)=>Number(a.season)-Number(b.season));
+}
+
+function getCurrentNationalSnapshot(){
+  if(!g)return null;
+  if(g.currentNationalRanking?.season===g.season)return g.currentNationalRanking;
+  const history=g.nationalRankingHistory||[];
+  const latest=history[history.length-1];
+  return latest?.season===g.season?latest:null;
+}
+
+function getCurrentIndividualRank(id){
+  const snapshot=getCurrentNationalSnapshot();
+  if(!snapshot)return null;
+  const index=getSnapshotIndividualIds(snapshot).indexOf(`P:${id}`);
+  return index>=0&&index<500?index+1:null;
+}
+
+function getPreviousIndividualRank(id){
+  const history=g?.nationalRankingHistory||[];
+  if(!history.length)return null;
+  const previous=history[history.length-1];
+  const index=getSnapshotIndividualIds(previous).indexOf(`P:${id}`);
+  return index>=0&&index<500?index+1:null;
+}
+
+function updateNationalRankings(meet,meetIndex){
+  ensureNationalData();
+  const teamRows=[];
+  const individualRows=[];
+  const teamTopFives={};
+
+  // The generated national field receives a simulated race result at each
+  // completed meet. Rankings use the best recorded result this season, not
+  // the athlete's underlying rating or a projected performance.
+  g.nationalDatabase.teams.forEach(team=>{
+    team.athletes.forEach(a=>{
+      if(a.seasonBestSeason!==g.season){
+        a.seasonBestSeason=g.season;
+        a.seasonBest=null;
+      }
+      const expectedSeconds=team.baseTime+a.offset;
+      const raceSeconds=expectedSeconds*(1+rand(-.012,.012));
+      if(!Number.isFinite(a.seasonBest)||raceSeconds<a.seasonBest)a.seasonBest=raceSeconds;
+      individualRows.push({
+        id:a.id,name:a.name,school:team.name,state:team.state,grade:a.grade,
+        time:a.seasonBest,isPlayer:false
+      });
+    });
+    const topFive=team.athletes.filter(a=>Number.isFinite(a.seasonBest)).map(a=>({name:a.name,time:a.seasonBest})).sort((a,b)=>a.time-b.time).slice(0,5);
+    if(topFive.length===5){
+      teamTopFives[team.id]=topFive;
+      teamRows.push({
+        id:team.id,name:team.name,state:team.state,
+        avgTime:topFive.reduce((sum,r)=>sum+r.time,0)/5,isPlayer:false
+      });
+    }
+  });
+
+  const active=g.roster.filter(a=>a.grade<=12);
+  active.forEach(a=>{
+    g.nationalArchive[a.id]={name:a.name,school:g.school,state:g.region,grade:a.grade};
+    const best=athleteActualSeasonBestSeconds(a);
+    if(best!==null){
+      individualRows.push({
+        id:`P:${a.id}`,name:a.name,school:g.school,state:g.region,grade:a.grade,
+        time:best,isPlayer:true,athleteId:a.id
+      });
+    }
+  });
+
+  const playerTopFive=active
+    .map(a=>({name:a.name,time:athleteActualSeasonBestSeconds(a)}))
+    .filter(a=>Number.isFinite(a.time))
+    .sort((a,b)=>a.time-b.time).slice(0,5);
+  let playerTeamAvg=null;
+  if(playerTopFive.length===5){
+    playerTeamAvg=playerTopFive.reduce((sum,r)=>sum+r.time,0)/5;
+    teamRows.push({id:"PLAYER",name:g.school,state:g.region,avgTime:playerTeamAvg,isPlayer:true});
+  }
+
+  teamRows.sort((a,b)=>a.avgTime-b.avgTime);
+  individualRows.sort((a,b)=>a.time-b.time);
+  const topTeams=teamRows.slice(0,100);
+  const topIndividuals=individualRows.slice(0,500);
+  const snapshot={
+    actualTimes:true,
+    season:g.season,meet:meet.name,
+    teamRows:topTeams,
+    individualRows:topIndividuals,
+    // Compact full-field results make complete state rankings possible without
+    // duplicating synthetic school and athlete names in every season snapshot.
+    allTeamRows:teamRows.map(row=>row.isPlayer?row:[row.id,row.avgTime]),
+    allIndividualRows:individualRows.map(row=>row.isPlayer?row:[row.id,row.time]),
+    playerTeamAvg,
+    playerTeamRunners:playerTopFive,
+    teamTopFives,
+    final:false
+  };
+  // Keep only the latest in-season table in working state. It is not added to
+  // the historical selector until the season is complete.
+  g.currentNationalRanking=snapshot;
+}
+
+function rankingMovement(currentRank,previousRank){
+  if(!previousRank)return '<span class="rank-movement rank-new">NEW</span>';
+  const change=previousRank-currentRank;
+  if(change>0)return `<span class="rank-movement rank-up">↑ ${change}</span>`;
+  if(change<0)return `<span class="rank-movement rank-down">↓ ${Math.abs(change)}</span>`;
+  return '<span class="rank-movement">—</span>';
+}
+
+function showNationalRankings(){
+  $('game').classList.add('hidden');
+  $('recordBookScreen').classList.add('hidden');
+  $('historyScreen').classList.add('hidden');
+  $('rankingsScreen').classList.remove('hidden');
+  nationalRankingsTab="teams";
+  renderNationalRankings(true);
+}
+
+function setRankingTab(tab){
+  nationalRankingsTab=tab;
+  renderNationalRankings();
+}
+
+function renderNationalRankings(resetSeason=false){
+  if(!g)return;
+  const snapshots=getRankingSnapshots();
+  const seasonSelect=$("rankingSeasonSelect");
+  const stateSelect=$("rankingStateSelect");
+  if(!seasonSelect||!stateSelect)return;
+  const oldValue=resetSeason?"":seasonSelect.value;
+  seasonSelect.innerHTML=snapshots.map((snap,index)=>
+    `<option value="${index}">Season ${snap.season}${snap.final?" · Final": " · Current"}</option>`
+  ).join('');
+  if(snapshots.length){
+    const valid=oldValue!==""&&Number(oldValue)>=0&&Number(oldValue)<snapshots.length;
+    const chosen=valid?Number(oldValue):snapshots.length-1;
+    seasonSelect.value=String(chosen);
+  }
+  const index=snapshots.length?Number(seasonSelect.value):-1;
+  const snapshot=index>=0?snapshots[index]:null;
+  const previous=index>0?snapshots[index-1]:null;
+  const selectedState=stateSelect.value||"all";
+  const stateLabel=selectedState==="all"?"National":"State";
+  $("rankingsMeta").textContent=snapshot
+    ?`Season ${snapshot.season}${snapshot.final?" final rankings":" current standings"} · ${snapshot.final?`Final meet: ${snapshot.meet}`:`Latest completed meet: ${snapshot.meet}`} · ${selectedState==="all"?"All states":"State: "+selectedState} · Based on season-best recorded 5K times`
+    :"National and state rankings will appear after your first completed meet.";
+  $("teamRankTab").className=nationalRankingsTab==="teams"?"active":"alt";
+  $("individualRankTab").className=nationalRankingsTab==="individuals"?"active":"alt";
+  if(!snapshot){
+    $("nationalRankingContent").innerHTML='<p class="muted">Complete your first meet to generate rankings. Previous seasons will retain only their final rankings.</p>';
+    return;
+  }
+  const query=($("rankingSearch").value||"").trim().toLowerCase();
+  const sort=$("rankingSort").value||"rank";
+  if(nationalRankingsTab==="teams"){
+    const currentRows=getSnapshotTeamRows(snapshot).filter(row=>selectedState==="all"||row.state===selectedState);
+    const previousRows=getSnapshotTeamRows(previous).filter(row=>selectedState==="all"||row.state===selectedState);
+    const previousRanks=new Map(previousRows.map((row,i)=>[row.id,i+1]));
+    let rows=currentRows.map((row,i)=>({...row,rank:i+1,previousRank:previousRanks.get(row.id)||null}));
+    const isNational=selectedState==="all";
+    if(isNational)rows=rows.slice(0,100);
+    if(query)rows=rows.filter(row=>`${row.name} ${row.state}`.toLowerCase().includes(query));
+    if(sort==="performance")rows.sort((a,b)=>a.avgTime-b.avgTime);
+    else rows.sort((a,b)=>a.rank-b.rank);
+    const title=isNational?"Top 100 nationally ranked teams":` ${selectedState} state team rankings`;
+    $("nationalRankingContent").innerHTML=`<div class="muted">${title} · Team performance is the average of the five fastest recorded 5K times this season.</div><div class="ranking-scroll"><table class="ranking-table"><thead><tr><th>${isNational?"National Rank":"State Rank"}</th><th>School</th><th>State</th><th>Top-5 Avg.</th><th>Movement</th></tr></thead><tbody>${rows.map(row=>`<tr class="rank-click ${row.rank<=10?'rank-top':''}" onclick="openNationalTeam('${row.id}',${index})"><td class="rank-number">${row.rank}</td><td>${esc(row.name)}</td><td>${esc(row.state)}</td><td><b>${fmt5k(row.avgTime/60)}</b></td><td>${rankingMovement(row.rank,row.previousRank)}</td></tr>`).join('')}</tbody></table></div>${rows.length?'': '<p class="muted">No teams match this state/search.</p>'}`;
+  }else{
+    const currentRows=getSnapshotIndividualRows(snapshot).filter(row=>selectedState==="all"||row.state===selectedState);
+    const previousRows=getSnapshotIndividualRows(previous).filter(row=>selectedState==="all"||row.state===selectedState);
+    const previousRanks=new Map(previousRows.map((row,i)=>[row.id,i+1]));
+    let rows=currentRows.map((row,i)=>({...row,rank:i+1,previousRank:previousRanks.get(row.id)||null}));
+    const isNational=selectedState==="all";
+    if(isNational)rows=rows.slice(0,500);
+    if(query)rows=rows.filter(row=>`${row.name} ${row.school} ${row.state}`.toLowerCase().includes(query));
+    if(sort==="performance")rows.sort((a,b)=>a.time-b.time);
+    else rows.sort((a,b)=>a.rank-b.rank);
+    const title=isNational?"Top 500 nationally ranked individuals":`${selectedState} state individual rankings`;
+    $("nationalRankingContent").innerHTML=`<div class="muted">${title} · Rankings are based on each athlete's fastest recorded 5K this season, independently of team rankings.</div><div class="ranking-scroll"><table class="ranking-table"><thead><tr><th>${isNational?"National Rank":"State Rank"}</th><th>Athlete</th><th>School</th><th>State</th><th>Grade</th><th>Season Best 5K</th><th>Movement</th></tr></thead><tbody>${rows.map(row=>`<tr class="rank-click ${row.rank<=10?'rank-top':''}" onclick="openNationalAthlete('${row.id}',${index})"><td class="rank-number">${row.rank}</td><td>${esc(row.name)}</td><td>${esc(row.school)}</td><td>${esc(row.state)}</td><td>${row.grade}</td><td><b>${fmt5k(row.time/60)}</b></td><td>${rankingMovement(row.rank,row.previousRank)}</td></tr>`).join('')}</tbody></table></div>${rows.length?'': '<p class="muted">No athletes match this state/search.</p>'}`;
+  }
+}
+
+function openNationalAthlete(id,snapshotIndex){
+  const snapshot=getRankingSnapshots()[snapshotIndex];
+  const ids=getSnapshotIndividualIds(snapshot);
+  const rank=ids.indexOf(id)+1;
+  const row=snapshot?getSnapshotIndividualRow(id,snapshot):null;
+  if(!row||rank<=0)return;
+  const previousSnapshot=snapshotIndex>0?getRankingSnapshots()[snapshotIndex-1]:null;
+  const previousRank=getSnapshotIndividualIds(previousSnapshot).indexOf(id)+1;
+  if(String(id).startsWith("P:")){
+    const active=g.roster.find(a=>a.id===String(id).slice(2));
+    if(active&&snapshot===getCurrentNationalSnapshot()){
+      openAthlete(active.id);return;
+    }
+  }
+  selectedAthlete={
+    id,name:row.name,grade:row.grade,school:row.school,state:row.state,
+    nationalOnly:true,nationalRank:rank,previousNationalRank:previousRank>0?previousRank:null,actualTime:row.time/60,
+    fitness:null,speed:null,talent:null,experience:0,potential:null,
+    consistency:null,pr:row.time/60,results:[]
+  };
+  renderAthleteProfile();
+  $('athleteModal').classList.remove('hidden');
+}
+
+function openNationalTeam(id,snapshotIndex){
+  const snapshot=getRankingSnapshots()[snapshotIndex];
+  const ids=getSnapshotTeamIds(snapshot);
+  const rank=ids.indexOf(id)+1;
+  const row=snapshot?getSnapshotTeamRow(id,snapshot):null;
+  if(!row||rank<=0)return;
+  let topFiveHtml='';
+  if(id==="PLAYER"){
+    const top=snapshot.playerTeamRunners||[];
+    topFiveHtml=top.map(a=>`<div class="res-row"><span>${esc(a.name)}</span><b>${fmt5k(a.time/60)}</b></div>`).join('');
+  }else{
+    const top=snapshot.teamTopFives?.[id]||[];
+    topFiveHtml=top.map(a=>`<div class="res-row"><span>${esc(a.name)}</span><b>${fmt5k(a.time/60)}</b></div>`).join('');
+  }
+  $('nationalTeamProfile').innerHTML=`<div class="profile-grid"><div class="profile-stat"><small>National Team Rank</small><b class="rank-big">#${rank}</b></div><div class="profile-stat"><small>Top-Five Average</small><b>${fmt5k(row.avgTime/60)}</b></div></div><div class="notice"><b>${esc(row.name)}</b><br>${esc(row.state)}</div><h3>Top Five Season Bests</h3>${topFiveHtml}`;
+  $('nationalTeamModal').classList.remove('hidden');
+}
+
+function closeNationalTeam(){ $('nationalTeamModal').classList.add('hidden'); }
+
+function createRecordBook() {
+  return {
+    schoolRecord:null,
+    teamStateChampions:[],
+    individualStateChampions:[],
+    nationalTeamChampions:[],
+    nationalIndividualChampions:[],
+    careerWins:{}
+  };
+}
+
+function upgradeRecordBook() {
+  if(!g.recordBook)g.recordBook=createRecordBook();
+  const b=g.recordBook;
+  b.teamStateChampions ||= [];
+  b.individualStateChampions ||= [];
+  b.nationalTeamChampions ||= [];
+  b.nationalIndividualChampions ||= [];
+  b.careerWins ||= {};
+}
+
+function createSchedule() {
+  const shuffled=[...regularMeetNames];
+  shuffleArray(shuffled);
+
+  const names=shuffled.slice(0,5);
+  const nxr=getNxrRegion(g.region);
+
+  names.push("Conference Championship");
+
+  names.push("Regional Championship");
+
+  if(g.region==="California"){
+    names.push("California CIF Championship");
+  }else{
+    names.push("State Championship");
+    names.push(`${nxr} Championship`);
+  }
+
+  names.push("Nike Cross Nationals (NXN)");
+
+  const schedule=names.map((name,index)=>({
+    name,
+    done:false,
+    result:"",
+    details:null,
+    type:index<5?"Regular Season":"Championship"
+  }));
+
+  assignScheduleCourseDifficulties(schedule);
+  return assignScheduleCompetitionLevels(schedule);
+}
+
+function start() {
+  const school=$('school').value.trim();
+  if(!school){
+    alert("Enter a high school name.");
+    return;
+  }
+
+  if (!pendingSlot) {
+    alert("Select an empty save slot before creating a team.");
+    return;
+  }
+
+  const rosterSize=clamp(Number($('rosterSize').value)||20,10,30);
+
+  g={
+    school,region:$('region').value,
+    p:$('primary').value,s:$('secondary').value,
+    difficulty:$('difficulty').value,
+    rosterSize,
+    season:2026,w:0,l:0,titles:0,
+    nationalTitles:0,idx:0,weeksLeft:8,
+    champ:false,stateQualified:false,stateIndividualQualifiers:[],
+    nxrQualified:false,nxnQualified:false,nxnIndividualQualifiers:[],
+    stateFinish:null,
+    regularSeasonWins:0,
+    regularSeasonLosses:0,
+    regularSeasonMeets:0,
+    lastAtLargeChance:null,
+    lastAtLargeResult:"",
+    roster:[],schedule:[],hist:[],journal:[],
+    recordBook:createRecordBook()
+  };
+
+  g.roster=Array.from({length:g.rosterSize},()=>makeAthlete());
+  assignEliteFreshmanTalent(g.roster.filter(a=>a.grade===9));
+  g.nationalDatabase=createNationalDatabase();
+  buildNationalLookups();
+  g.nationalRankingHistory=[];
+  g.currentNationalRanking=null;
+  g.nationalRankingHistoryVersion=2;
+  g.nationalArchive={};
+  g.schedule=createSchedule();
+
+  activeSlot = pendingSlot;
+  pendingSlot = null;
+
+  $('saveSelectScreen').classList.add('hidden');
+  $('setup').classList.add('hidden');
+  $('game').classList.remove('hidden');
+
+  log(`${g.school} begins its ${g.difficulty} difficulty dynasty.`);
+  render();
+  saveCurrentGame();
+  $('office').textContent = `New team created in Save Slot ${activeSlot}. Your progress will be saved to this slot.`;
+}
+
+function log(message) {
+  g.journal.unshift(`${g.season}: ${message}`);
+  g.journal=g.journal.slice(0,50);
+}
+
+function injuryWeek(reduceFatigue=true) {
+  const events=[];
+  g.roster.forEach(a=>{
+    if(a.injuryWeeks>0){
+      a.injuryWeeks--;
+      if(reduceFatigue)a.fatigue=Math.max(0,a.fatigue-5);
+      if(a.injuryWeeks===0){
+        events.push(`${a.name} is cleared to return.`);
+        a.injuryLabel="";
+      }
+    }
+  });
+  return events;
+}
+
+function render() {
+  if(!g)return;
+
+  repairScheduleCourseDifficulties(g.schedule);
+
+  document.documentElement.style.setProperty('--p',g.p);
+  document.documentElement.style.setProperty('--s',g.s);
+
+  $('sub').textContent=`${g.school} · ${g.region}`;
+  $('seasonPill').textContent=`${g.season} · Slot ${activeSlot}`;
+  $('year').textContent=g.season;
+  $('record').textContent=`${g.w}–${g.l}`;
+  $('ovr').textContent=`${teamRate()}/100`;
+  $('titles').textContent=g.titles;
+  $('teamInfo').textContent=
+    `${g.difficulty.toUpperCase()} difficulty · ${getNxrRegion(g.region)} · ${g.roster.length}/${g.rosterSize||g.roster.length} athletes`;
+
+  const done=g.idx>=g.schedule.length;
+  const next=g.schedule[g.idx];
+
+  $('weekStatus').textContent=done
+    ?"Season complete. Start your next season in the Coach's Office."
+    :g.weeksLeft>0
+      ?`${g.weeksLeft} training week${g.weeksLeft===1?"":"s"} before ${next.name}. ${next.competitionLevel} competition · ${courseDifficultyText(next.courseDifficulty)}.`
+      :`Race week: ${next.name}. ${next.competitionLevel} competition · ${courseDifficultyText(next.courseDifficulty)}.`;
+
+  $('trainBtn').disabled=done||g.weeksLeft<=0;
+  $('recBtn').disabled=done||g.weeksLeft<=0;
+  $('race').disabled=done||g.weeksLeft>0;
+  $('next').disabled=!done;
+
+  $('roster').innerHTML=g.roster
+    .slice().sort((a,b)=>rate(b)-rate(a))
+    .map(a=>{
+      const fatiguePct=100-a.fatigue/60*100;
+      const color=a.fatigue<18?"#22a06b":a.fatigue<38?"#e5a52a":"#dc4545";
+      const injury=a.injuryWeeks>0
+        ?`<span class="tag inj">INJURED · ${a.injuryWeeks} week${a.injuryWeeks===1?"":"s"}</span>`:"";
+
+      const nationalRank=getCurrentIndividualRank(a.id);
+      const rankTag=nationalRank?` <span class="tag">#${nationalRank} National</span>`:"";
+      return `
+      <div class="athlete" onclick="openAthlete('${a.id}')">
+        <div style="flex:1">
+          <b>${esc(a.name)}</b>${rankTag}
+          <span class="tag">Grade ${a.grade}</span> ${injury}
+          <small>OVR ${rate(a)} · PR ${a.pr?fmt5k(a.pr):"—"} · Fatigue ${a.fatigue}</small>
+          <div class="bar"><i style="width:${fatiguePct}%;background:${color}"></i></div>
+        </div>
+        <b>${a.grade===12?"SR":a.grade===11?"JR":a.grade===10?"SO":"FR"} ›</b>
+      </div>`;
+    }).join('');
+
+  $('schedule').innerHTML=g.schedule.map((m,i)=>`
+    <div class="meet" style="display:flex;justify-content:space-between;gap:8px;align-items:center">
+      <div>
+        <b>${i+1}. ${esc(m.name)}</b>
+        <div class="muted">${m.done?esc(m.result):i===g.idx?(g.weeksLeft?"Upcoming":"Ready to race"):"Scheduled"}</div>
+        <span class="tag course ${competitionLevelClass(m.competitionLevel)}">
+          ${esc(m.competitionLevel||"Medium Level")} Competition · ${courseDifficultyText(m.courseDifficulty)} · ${courseDescription(m.courseDifficulty)}
+        </span>
+      </div>
+      ${m.done&&m.details?`<button class="alt sm" onclick="viewMeet(${i})">Results</button>`:""}
+    </div>`).join('');
+
+  $('qualificationStandards').innerHTML=`
+    <b>State Qualification:</b><br>
+    Top 4 at Regional Championship<br><br>
+    <b>NXN Qualification:</b><br>
+    Top 2 at ${g.region==="California"?"State Championship":"NXR"} or 6 at-large bids
+  `;
+
+  $('journal').innerHTML=g.journal.map(x=>`<div>${esc(x)}</div>`).join('');
+}
+
+function trainingSpec() {
+  const mode=$('training').value;
+  const d=difficultySettings[g.difficulty].gain;
+
+  const specs={
+    aerobic:{fitness:1.5,speed:.05,fatigue:2,risk:.006,label:"Aerobic Development"},
+    low_thresh:{fitness:2.3,speed:.08,fatigue:3,risk:.008,label:"Low Volume Threshold"},
+    high_thresh:{fitness:3.4,speed:.10,fatigue:5,risk:.010,label:"High Volume Threshold"},
+    high_speed:{fitness:.15,speed:5.4,fatigue:7,risk:.012,label:"High Intensity Speed"},
+    low_speed:{fitness:.25,speed:2.5,fatigue:4,risk:.008,label:"Low Intensity Speed"}
+  };
+
+  const spec={...specs[mode]};
+  spec.fitness*=d;
+  spec.speed*=d;
+  return spec;
+}
+
+function applyTrainingInjuries(spec) {
+  const multiplier=difficultySettings[g.difficulty]?.injuryMultiplier??1;
+  const events=[];
+  g.roster.forEach(a=>{
+    if(a.injuryWeeks>0)return;
+    const fatigueFactor=1+a.fatigue/60*.4;
+    const chance=spec.risk*multiplier*fatigueFactor;
+    if(Math.random()<chance){
+      a.injuryWeeks=randInt(1,3);
+      a.injuryLabel="Training injury";
+      events.push(`${a.name} picked up an injury (${a.injuryWeeks} weeks).`);
+    }
+  });
+  return events;
+}
+
+function applyRaceInjuries(athletes) {
+  const multiplier=difficultySettings[g.difficulty]?.injuryMultiplier??1;
+  const events=[];
+  athletes.forEach(a=>{
+    if(a.injuryWeeks>0)return;
+    const chance=.0025*multiplier*(1+a.fatigue/60*.4);
+    if(Math.random()<chance){
+      a.injuryWeeks=randInt(1,2);
+      a.injuryLabel="Race injury";
+      events.push(`${a.name} sustained an injury after the race.`);
+    }
+  });
+  return events;
+}
+
+function train() {
+  if(g.weeksLeft<=0)return;
+
+  const spec=trainingSpec();
+
+  g.roster.forEach(a=>{
+    if(a.injuryWeeks>0)return;
+
+    const oldFitness=a.fitness;
+    const oldSpeed=a.speed;
+    const multiplier=(a.potential/100)*rand(.75,1.25);
+    a.fitness=clamp(Math.round(a.fitness+spec.fitness*multiplier),20,100);
+    a.speed=clamp(Math.round(a.speed+spec.speed*multiplier),20,100);
+    const improvement=(a.fitness-oldFitness)+(a.speed-oldSpeed);
+    if(improvement>0){
+      a.consistency=clamp(a.consistency+improvement*.18,65,100);
+    }
+    a.fatigue=clamp(a.fatigue+Math.round(spec.fatigue*rand(.8,1.2)),0,60);
+  });
+
+  const injuries=injuryWeek();
+  injuries.push(...applyTrainingInjuries(spec));
+  g.weeksLeft--;
+
+  let message=`${spec.label} completed.`;
+  if(injuries.length)message+=" "+injuries.join(" ");
+  $('message').textContent=message;
+  log(message);
+  render();
+  saveCurrentGame();
+}
+
+function recover() {
+  if(g.weeksLeft<=0)return;
+
+  g.roster.forEach(a=>{
+    const percentageReduction=a.fatigue*rand(.45,.60);
+    const fatigueReduction=Math.round(Math.max(6,percentageReduction));
+    a.fatigue=Math.max(0,a.fatigue-fatigueReduction);
+    if(a.injuryWeeks===0)a.fitness=clamp(Math.round(a.fitness+.2),0,100);
+  });
+
+  const injuries=injuryWeek(false);
+  g.weeksLeft--;
+
+  let message="Recovery week completed. Fatigue decreased.";
+  if(injuries.length)message+=" "+injuries.join(" ");
+  $('message').textContent=message;
+  log(message);
+  render();
+  saveCurrentGame();
+}
+
+/* ---------------- ATHLETE SEASON BESTS ---------------- */
+
+/*
+  Every race is already stored in athlete.results.
+  This function groups those results by season and
+  selects the fastest 5K from each year.
+*/
+
+function getAthleteSeasonBests(athlete) {
+  const results=Array.isArray(athlete.results)?athlete.results:[];
+  const bests={};
+
+  results.forEach(result=>{
+    if(!result||!Number.isFinite(Number(result.time)))return;
+
+    const year=result.year??"Unknown";
+
+    if(!bests[year]||Number(result.time)<bests[year].time){
+      bests[year]={
+        year,
+        time:Number(result.time),
+        meet:result.meet||"Unknown meet"
+      };
+    }
+  });
+
+  return Object.values(bests).sort((a,b)=>{
+    if(a.year==="Unknown")return 1;
+    if(b.year==="Unknown")return -1;
+    return Number(b.year)-Number(a.year);
+  });
+}
+
+function renderAthleteSeasonBests(athlete) {
+  const bests=getAthleteSeasonBests(athlete);
+
+  if(!bests.length){
+    return '<p class="muted">No season bests recorded yet. Race results will appear here.</p>';
+  }
+
+  return bests.map(best=>`
+    <div class="season-best-row">
+      <div>
+        <div class="season-best-year">${esc(best.year)}</div>
+        <small>${esc(best.meet)}</small>
+      </div>
+      <div class="season-best-time">${fmt5k(best.time)}</div>
+    </div>
+  `).join('');
+}
+
+function openAthlete(id) {
+  selectedAthlete=g.roster.find(a=>a.id===id);
+  if(!selectedAthlete)return;
+  renderAthleteProfile();
+  $('athleteModal').classList.remove('hidden');
+}
+
+function closeAthlete() {
+  $('athleteModal').classList.add('hidden');
+  selectedAthlete=null;
+}
+
+function renderAthleteProfile() {
+  const a=selectedAthlete;
+  if(!a)return;
+
+  if(a.nationalOnly){
+    $('athleteProfile').innerHTML=`
+      <div class="profile-grid">
+        <div class="profile-stat"><small>Individual National Rank</small><b class="rank-big">#${a.nationalRank}</b><small>Previous: ${a.previousNationalRank?`#${a.previousNationalRank}`:"New"}</small>${rankingMovement(a.nationalRank,a.previousNationalRank)}</div>
+        <div class="profile-stat"><small>Season Best 5K</small><b>${fmt5k(a.actualTime)}</b></div>
+        <div class="profile-stat"><small>Grade</small><b>${a.grade}</b></div>
+        <div class="profile-stat"><small>State</small><b>${esc(a.state)}</b></div>
+      </div>
+      <div class="notice"><b>${esc(a.name)}</b><br>${esc(a.school)}</div>
+      <p class="muted">Individual ranking is determined by this athlete's fastest recorded 5K this season. Team ranking is not used in this profile.</p>
+    `;
+    return;
+  }
+
+  const history=a.results||[];
+  const individualRank=getCurrentIndividualRank(a.id);
+  const previousIndividualRank=individualRank?getPreviousIndividualRank(a.id):null;
+  const seasonBestSeconds=athleteActualSeasonBestSeconds(a);
+
+  $('athleteProfile').innerHTML=`
+    <label>Athlete Name</label>
+    <input id="editAthleteName" value="${esc(a.name)}" maxlength="40">
+    <button onclick="saveAthleteName()">Save Name</button>
+
+    <div class="profile-grid" style="margin-top:14px">
+      <div class="profile-stat"><small>Overall Rating</small><b>${rate(a)}</b></div>
+      ${individualRank?`<div class="profile-stat"><small>Individual National Rank</small><b>#${individualRank}</b><small>Previous: ${previousIndividualRank?`#${previousIndividualRank}`:"New"}</small>${rankingMovement(individualRank,previousIndividualRank)}</div>`:""}
+      ${seasonBestSeconds!==null?`<div class="profile-stat"><small>Season Best 5K</small><b>${fmt5k(seasonBestSeconds/60)}</b></div>`:""}
+      <div class="profile-stat"><small>Grade</small><b>${a.grade}</b></div>
+      <div class="profile-stat"><small>Talent</small><b>${a.talent}</b></div>
+      <div class="profile-stat"><small>Speed</small><b>${a.speed}</b></div>
+      <div class="profile-stat"><small>Fitness</small><b>${a.fitness}</b></div>
+      <div class="profile-stat"><small>Consistency</small><b>${Math.round(a.consistency)}</b></div>
+      <div class="profile-stat"><small>Experience</small><b>${a.experience.toFixed(1)}</b></div>
+      <div class="profile-stat"><small>Potential</small><b>${a.potential}</b></div>
+    </div>
+
+    <div class="notice">
+      <b>Personal Record:</b> ${a.pr?fmt5k(a.pr):"No 5K PR yet"}<br>
+      <b>Injury status:</b> ${a.injuryWeeks>0?`${a.injuryWeeks} weeks remaining`:"Healthy"}
+    </div>
+
+    <h3>Year-by-Year Season Bests</h3>
+    <p class="muted">Fastest recorded 5K performance from each season.</p>
+    <div class="res-box">
+      ${renderAthleteSeasonBests(a)}
+    </div>
+
+    <h3>Race Results</h3>
+    ${history.length?history.slice().reverse().map(r=>`
+      <div class="res-row">
+        <span>${esc(r.meet)} · ${r.year}</span>
+        <b>${fmt5k(r.time)}</b>
+      </div>`).join(''):'<p class="muted">No race results recorded yet.</p>'}
+  `;
+}
+
+function saveAthleteName() {
+  if(!selectedAthlete||selectedAthlete.nationalOnly)return;
+  const name=$('editAthleteName').value.trim();
+  if(!name){alert("Athlete name cannot be blank.");return;}
+  selectedAthlete.name=name;
+  if(g.nationalArchive?.[selectedAthlete.id])g.nationalArchive[selectedAthlete.id].name=name;
+  if(g.recordBook.careerWins[selectedAthlete.id]){
+    g.recordBook.careerWins[selectedAthlete.id].name=name;
+  }
+  render();
+  renderAthleteProfile();
+  saveCurrentGame();
+}
+
+function ratingToMinutes(rating) {
+  const anchors=[
+    [45,22],[50,21],[60,19.5],[70,18],[80,16.8],[90,15.6],[100,14.5]
+  ];
+
+  if(rating<=45)return 22+(45-rating)*.12;
+  if(rating>=100)return Math.max(13.8,14.5-(rating-100)*.05);
+
+  for(let i=0;i<anchors.length-1;i++){
+    const [r1,t1]=anchors[i], [r2,t2]=anchors[i+1];
+    if(rating>=r1&&rating<=r2){
+      const p=(rating-r1)/(r2-r1);
+      return t1+(t2-t1)*p;
+    }
+  }
+  return 20;
+}
+
+/* ---------------- RACE PERFORMANCE MODEL ---------------- */
+
+function coursePerformanceFactor(courseDifficulty) {
+  return 1+((courseDifficulty-3)*.006);
+}
+
+function sim5k(rating,fatigue=0,isState=false,courseDifficulty=3,athlete=null,breakout=false) {
+  const base=ratingToMinutes(rating);
+  const consistencyFactor=athlete
+    ? .5+(100-clamp(athlete.consistency??80,65,100))/70
+    : 1;
+  const variation=(isState ? .012 : .03)*consistencyFactor;
+  const randomFactor=1+rand(-variation/2,variation/2);
+  const fatigueFactor=1+fatigue*.0008;
+  const courseFactor=coursePerformanceFactor(courseDifficulty);
+  const breakoutFactor=breakout?rand(.975,.989):1;
+
+  return Number(
+    (base*randomFactor*fatigueFactor*courseFactor*breakoutFactor).toFixed(3)
+  );
+}
+
+function makeSplits(time) {
+  const mile1=time/3.10686*1.001*rand(.99,1.01);
+  const mile2=mile1+time/3.10686*rand(.995,1.015);
+  return {mile1,mile2};
+}
+
+function ordinal(n) {
+  const mod=n%100;
+  if(mod>=11&&mod<=13)return n+"th";
+  return n+({1:"st",2:"nd",3:"rd"}[n%10]||"th");
+}
+
+function makeOpponentTeamRatings(fieldType,count,competitionLevel="Medium Level",difficulty="medium") {
+  const ratings=[];
+  let bands=[];
+  if(fieldType==="state"){
+    // Calibrated for a typical strong state field: roughly 16:10 around 15th
+    // and 16:50 around 50th on a neutral/fast course.
+    bands=[[84,90,count]];
+  }else if(fieldType==="nxr"){
+    bands=[[97,99,2],[94,97,4],[91,94,3],[88,91,2],[85,89,3]];
+  }else if(fieldType==="nxn"){
+    // Fixed national competition by difficulty. These ratings never react to
+    // the player's results, titles, or team strength. Hard is consistently
+    // stronger than Medium, while both remain tougher than the NXR field.
+    bands=difficulty==="hard"
+      ?[[96,99,3],[93,96,5],[90,93,6],[87,91,4]]
+      :[[95,98,3],[92,95,5],[89,92,6],[86,90,4]];
+  }else if(fieldType==="cif"){
+    // California's state championship is elite, but not quite as deep as NXR.
+    bands=[[94,97,3],[91,95,5],[88,92,4]];
+  }else if(fieldType==="regional"){
+    // Slightly tougher than Conference, while keeping a sub-16:45 team
+    // strongly favored to finish in the top four.
+    bands=[[76,83,count]];
+  }else if(fieldType==="conference"){
+    bands=[[68,76,count]];
+  }else{
+    const level=competitionLevel||"Medium Level";
+    if(level==="Extreme Level")bands=[[93,98,Math.ceil(count*.25)],[89,94,count]];
+    else if(level==="High Level")bands=[[88,94,Math.ceil(count*.25)],[83,90,count]];
+    else if(level==="Medium Level")bands=[[77,86,count]];
+    else bands=[[68,79,count]];
+  }
+  bands.forEach(([min,max,teams])=>{
+    for(let i=0;i<teams&&ratings.length<count;i++)ratings.push(rand(min,max));
+  });
+  while(ratings.length<count)ratings.push(rand(78,88));
+  return shuffleArray(ratings.slice(0,count));
+}
+
+function simulateRivals(base,count=7,isState=false,courseDifficulty=3) {
+  const runners=[];
+  for(let i=0;i<count;i++){
+    const rating=clamp(base-i*1.7+rand(-1.5,1.5),40,100);
+    const time=sim5k(rating,0,isState,courseDifficulty);
+    runners.push({
+      name:`${pick(first)} ${pick(last)}`,
+      team:"Opponent",
+      isUs:false,
+      time,
+      splits:makeSplits(time),
+      grade:9+Math.floor(Math.random()*4)
+    });
+  }
+  return runners;
+}
+
+function recordBookRace(runner) {
+  upgradeRecordBook();
+  const a=g.roster.find(x=>x.id===runner.athleteId);
+  if(!a)return;
+
+  if(!g.recordBook.careerWins[a.id]){
+    g.recordBook.careerWins[a.id]={name:a.name,wins:0};
+  }
+  if(runner.place===1)g.recordBook.careerWins[a.id].wins++;
+
+  if(!g.recordBook.schoolRecord||runner.time<g.recordBook.schoolRecord.time){
+    g.recordBook.schoolRecord={name:a.name,time:runner.time,year:g.season};
+  }
+}
+
+/* ---------------- AT-LARGE QUALIFICATION SYSTEM ---------------- */
+
+function getAtLargeBaseChance(rank) {
+  // The top two teams qualify automatically. Third place is the only
+  // non-automatic team position eligible for an at-large bid.
+  return rank===3?70:0;
+}
+
+function calculateAtLargeChance(rank,average) {
+  if(rank!==3)return 0;
+  let chance=getAtLargeBaseChance(rank);
+
+  if(g.stateFinish===1){
+    chance+=10;
+  }else if(g.stateFinish===2){
+    chance+=5;
+  }else if(g.stateFinish>=6){
+    chance-=5;
+  }
+
+  const regularWins=g.regularSeasonWins||0;
+  const regularLosses=g.regularSeasonLosses||0;
+
+  if(regularWins>=4){
+    chance+=7;
+  }else if(regularWins>=3){
+    chance+=4;
+  }
+
+  if(regularLosses>=4){
+    chance-=15;
+  }else if(regularLosses===3){
+    chance-=10;
+  }else if(regularLosses===2){
+    chance-=5;
+  }
+
+  if(average<16.0){
+    chance+=8;
+  }else if(average<16.25){
+    chance+=5;
+  }else if(average<16.5){
+    chance+=2;
+  }else if(average>17.0){
+    chance-=5;
+  }
+
+  return Math.round(clamp(chance,0,95));
+}
+
+function determineAtLargeBid(rank,average,meetName) {
+  const chance=calculateAtLargeChance(rank,average);
+  const earned=Math.random()*100<chance;
+
+  g.lastAtLargeChance=chance;
+  g.lastAtLargeResult=earned
+    ?"Received an at-large bid."
+    :"Did not receive an at-large bid.";
+
+  if(earned){
+    g.nxnQualified=true;
+    log(`Earned an NXN at-large bid after finishing ${ordinal(rank)} at ${meetName}.`);
+  }else{
+    g.nxnQualified=false;
+    log(`Finished ${ordinal(rank)} at ${meetName} but did not receive an NXN at-large bid.`);
+  }
+
+  return earned;
+}
+
+/* ---------------- RACE SIMULATION ---------------- */
+
+function selectMeetEntrants(healthy,meetType,stateIndividuals=[],nxnIndividuals=[]) {
+  const ranked=[...healthy].sort((a,b)=>rate(b)-rate(a));
+  if(meetType==="regional")return ranked.slice(0,10);
+  if(meetType==="state"){
+    return stateIndividuals.length
+      ?ranked.filter(a=>stateIndividuals.includes(a.id)).slice(0,10)
+      :ranked.slice(0,10);
+  }
+  if(meetType==="nxr")return ranked.slice(0,7);
+  if(meetType==="nxn"){
+    return nxnIndividuals.length
+      ?ranked.filter(a=>nxnIndividuals.includes(a.id)).slice(0,7)
+      :ranked.slice(0,7);
+  }
+  return ranked;
+}
+
+function race() {
+  if(g.idx>=g.schedule.length||g.weeksLeft>0)return;
+
+  const racedMeetIndex=g.idx;
+  const meet=g.schedule[g.idx];
+  const courseDifficulty=meet.courseDifficulty??3;
+
+  const isCaliforniaCif=meet.name==="California CIF Championship";
+  const isState=meet.name==="State Championship"||
+    meet.name==="CIF State Cross Country Championships"||isCaliforniaCif;
+  const isNxr=meet.name.includes("NXR")||isCaliforniaCif;
+  const isNxn=meet.name.includes("NXN");
+  const isRegional=meet.name==="Regional Championship";
+  const isConference=meet.name==="Conference Championship";
+  const isRegular=meet.type==="Regular Season";
+  const competitionLevel=meet.competitionLevel||"Medium Level";
+  const isFastCourse=courseDifficulty<=3;
+  const breakoutEligible=isRegular&&isFastCourse&&(competitionLevel==="High Level"||competitionLevel==="Extreme Level");
+  const stateIndividuals=g.stateIndividualQualifiers||[];
+  const nxnIndividuals=g.nxnIndividualQualifiers||[];
+
+  if(isState&&!g.stateQualified&&!stateIndividuals.length){
+    meet.done=true; meet.result="DID NOT QUALIFY";
+    log("State championship was skipped because neither the team nor any individuals qualified.");
+    g.idx++; skipCompletedMeets();
+    if(g.idx<g.schedule.length)g.weeksLeft=2;else finishSeason();
+    render(); saveCurrentGame(); return;
+  }
+  if(isNxn&&!g.nxnQualified&&!nxnIndividuals.length){
+    meet.done=true; meet.result="DID NOT QUALIFY";
+    log("NXN was skipped because neither the team nor any individuals qualified.");
+    g.idx++; skipCompletedMeets();
+    if(g.idx<g.schedule.length)g.weeksLeft=2;else finishSeason();
+    render(); saveCurrentGame(); return;
+  }
+
+  const healthy=g.roster.filter(a=>a.injuryWeeks===0);
+  if(healthy.length<5&&!isRegional&&!isState&&!isNxr&&!isNxn){
+    meet.done=true;
+    meet.result="FORFEIT · Fewer than five healthy runners";
+    g.l++;
+    if(isRegular)g.regularSeasonLosses++;
+    log(`${meet.name}: Forfeited due to injuries.`);
+    g.idx++;skipCompletedMeets();
+    if(g.idx<g.schedule.length)g.weeksLeft=2;else finishSeason();
+    render();saveCurrentGame();return;
+  }
+  const entryType=isRegional?"regional":isState?"state":isNxr?"nxr":isNxn?"nxn":"regular";
+  let eligible=selectMeetEntrants(
+    healthy,
+    entryType,
+    isState&&!g.stateQualified?stateIndividuals:[],
+    isNxn&&!g.nxnQualified?nxnIndividuals:[]
+  );
+
+  if(!eligible.length){
+    meet.done=true; meet.result="NO HEALTHY QUALIFIERS AVAILABLE";
+    log(`${meet.name}: No qualified athletes were healthy enough to compete.`);
+    g.idx++; skipCompletedMeets();
+    if(g.idx<g.schedule.length)g.weeksLeft=2;else finishSeason();
+    render(); saveCurrentGame(); return;
+  }
+
+  const ourRunners=eligible.map(a=>{
+    // High-pressure fields can produce a rare major breakthrough, but only
+    // when the course itself is fast. Competition and course speed stay separate.
+    const breakout=breakoutEligible&&Math.random()<.10;
+    const time=sim5k(rate(a),a.fatigue,isState,courseDifficulty,a,breakout);
+    const splits=makeSplits(time);
+    const isPr=!a.pr||time<a.pr;
+    if(isPr)a.pr=time;
+    a.fatigue=clamp(a.fatigue+Math.round(rand(3,7)),0,60);
+    a.experience=Math.min(5,a.experience+.25);
+    a.results.push({meet:meet.name,year:g.season,time,courseDifficulty});
+    return {name:a.name,athleteId:a.id,team:g.school,isUs:true,grade:a.grade,time,splits,isPr};
+  });
+
+  const teamScoring=ourRunners.length>=5;
+  const opponentCount=isNxn?18:isCaliforniaCif?12:isNxr?14:isState?10:isRegional?7:isConference?4:
+    competitionLevel==="Extreme Level"?13:competitionLevel==="High Level"?10:competitionLevel==="Medium Level"?7:4;
+  const fieldType=isNxn?"nxn":isCaliforniaCif?"cif":isState?"state":isNxr?"nxr":isRegional?"regional":isConference?"conference":"regular";
+  const opponentRatings=makeOpponentTeamRatings(fieldType,opponentCount,competitionLevel,g.difficulty);
+  const teams=[];
+  const allRunners=[...ourRunners];
+  for(let i=0;i<opponentCount;i++){
+    const name=`${pick(rivalA)} ${pick(rivalB)}`;
+    const rivals=simulateRivals(opponentRatings[i],7,isState,courseDifficulty);
+    rivals.forEach(r=>{r.team=name;allRunners.push(r);});
+    teams.push({name,runners:rivals});
+  }
+  allRunners.sort((a,b)=>a.time-b.time);
+
+  const teamCounts={},teamScores={},teamTies={};
+  const scoringTeamNames=teams.map(t=>t.name);
+  if(teamScoring)scoringTeamNames.unshift(g.school);
+  scoringTeamNames.forEach(name=>{teamCounts[name]=0;teamScores[name]=0;teamTies[name]=999;});
+  allRunners.forEach((r,i)=>{
+    r.place=i+1;
+    const team=r.team;
+    if(teamCounts[team]!==undefined&&teamCounts[team]<7){
+      teamCounts[team]++;
+      if(teamCounts[team]<=5){
+        teamScores[team]+=r.place;
+        if(teamCounts[team]===5)teamTies[team]=r.place;
+      }
+    }
+  });
+
+  const standings=Object.keys(teamScores).map(name=>({name,score:teamScores[name],isUs:name===g.school}))
+    .sort((a,b)=>a.score-b.score||teamTies[a.name]-teamTies[b.name]);
+  const rank=teamScoring?standings.findIndex(t=>t.isUs)+1:null;
+  const won=teamScoring&&rank===1;
+  if(teamScoring){
+    if(won)g.w++;else g.l++;
+    if(isRegular){
+      g.regularSeasonMeets=(g.regularSeasonMeets||0)+1;
+      if(won)g.regularSeasonWins=(g.regularSeasonWins||0)+1;
+      else g.regularSeasonLosses=(g.regularSeasonLosses||0)+1;
+    }
+  }
+
+  const topOur=allRunners.filter(r=>r.isUs).sort((a,b)=>a.time-b.time);
+  topOur.forEach(r=>recordBookRace(r));
+  let result=teamScoring?`${ordinal(rank)} of ${standings.length} · ${standings.find(t=>t.isUs).score} pts`:
+    `Individual qualifiers only · ${ourRunners.length} runner${ourRunners.length===1?"":"s"}`;
+
+  if(isRegional){
+    g.stateQualified=!!(teamScoring&&rank<=4);
+    g.stateIndividualQualifiers=topOur.filter(r=>r.place<=10).map(r=>r.athleteId);
+    if(g.stateQualified)log(`State qualification: team finished ${ordinal(rank)} at Regionals.`);
+    else if(g.stateIndividualQualifiers.length)log(`${g.stateIndividualQualifiers.length} individual athlete(s) qualified for State by finishing in the overall top 10 at Regionals.`);
+    else log("No State qualifiers: the team finished outside the top 4 and had no individual in the top 10.");
+  }
+
+  if(isState){
+    g.stateFinish=rank;
+    if(won){
+      g.champ=true;g.titles++;g.recordBook.teamStateChampions.push(g.season);result="STATE CHAMPIONS";
+    }
+    const individual=allRunners[0];
+    if(individual?.isUs)g.recordBook.individualStateChampions.push({name:individual.name,year:g.season});
+    log(teamScoring?`State championship finish: ${ordinal(rank)}.`:`State championship: ${ourRunners.length} individual qualifier(s) competed; no team score or team record was recorded.`);
+  }
+
+  if(isNxr){
+    const topFive=topOur.slice(0,5);
+    const average=topFive.length?topFive.reduce((s,r)=>s+r.time,0)/topFive.length:99;
+    g.nxrQualified=false;g.nxnQualified=false;g.nxnIndividualQualifiers=[];
+    g.lastAtLargeChance=null;g.lastAtLargeResult="";
+    if(teamScoring&&(rank===1||rank===2)){
+      g.nxrQualified=true;g.nxnQualified=true;
+      log(`Automatic NXN qualification: team finished ${ordinal(rank)} at ${meet.name}.`);
+    }else if(teamScoring){
+      determineAtLargeBid(rank,average,meet.name);
+      g.nxrQualified=g.nxnQualified;
+    }
+    if(!g.nxnQualified){
+      g.nxnIndividualQualifiers=topOur.filter(r=>r.place<=5).map(r=>r.athleteId);
+      if(g.nxnIndividualQualifiers.length)log(`${g.nxnIndividualQualifiers.length} individual athlete(s) qualified for NXN by finishing in the overall top 5 at ${meet.name}. The team did not qualify.`);
+    }
+    if(g.nxnQualified)log("Your team has qualified for Nike Cross Nationals!");
+    else if(!g.nxnIndividualQualifiers.length)log("Your team and individual athletes did not qualify for Nike Cross Nationals this season.");
+  }
+
+  if(isNxn){
+    if(won){g.nationalTitles++;g.recordBook.nationalTeamChampions.push(g.season);result="NIKE CROSS NATIONAL CHAMPIONS";}
+    if(allRunners[0]?.isUs)g.recordBook.nationalIndividualChampions.push({name:allRunners[0].name,year:g.season});
+    if(!teamScoring)result=`NXN individual finish · ${ourRunners.length} runner${ourRunners.length===1?"":"s"}`;
+  }
+
+  const raceInjuries=applyRaceInjuries(eligible);
+  if(raceInjuries.length)log(raceInjuries.join(" "));
+  meet.done=true;
+  meet.result=result;
+  meet.details={standings,allRunners,courseDifficulty,teamRank:rank,teamScoring,individualOnly:!teamScoring};
+  updateNationalRankings(meet,racedMeetIndex);
+  const topFinisher=topOur[0];
+  log(`${meet.name}: ${result}. ${competitionLevel} competition · Course difficulty ${courseDifficulty}/10. Top finisher: ${topFinisher.name} in ${fmt5k(topFinisher.time)}.`);
+  $('message').textContent=`${meet.name}: ${result}. ${competitionLevel} competition · Course difficulty: ${courseDifficulty}/10.`;
+
+  if(isNxr&&!g.nxnQualified&&!g.nxnIndividualQualifiers.length){
+    const nxnIndex=g.schedule.findIndex(m=>m.name.includes("NXN"));
+    if(nxnIndex>=0){g.schedule[nxnIndex].done=true;g.schedule[nxnIndex].result="DID NOT QUALIFY";}
+  }
+  g.idx++;skipCompletedMeets();
+  if(g.idx<g.schedule.length)g.weeksLeft=2;else finishSeason();
+  viewMeet(racedMeetIndex);render();saveCurrentGame();
+}
+
+function skipCompletedMeets() {
+  while(
+    g.idx<g.schedule.length &&
+    g.schedule[g.idx].done &&
+    !g.schedule[g.idx].details
+  ){
+    g.idx++;
+  }
+}
+
+function viewMeet(index) {
+  const meet=g.schedule[index];
+  if(!meet?.details)return;
+
+  const {standings,allRunners}=meet.details;
+  const ours=allRunners.filter(r=>r.isUs).sort((a,b)=>a.time-b.time);
+
+  const teamsHtml=standings.map((t,i)=>`
+    <div class="res-row">
+      <span>${i+1}. ${esc(t.name)}</span><b>${t.score} pts</b>
+    </div>`).join('');
+
+  const runnerHtml=ours.map(r=>{
+    const nationalRank=getCurrentIndividualRank(r.athleteId);
+    return `
+    <details>
+      <summary>
+        #${r.place} · <span onclick="event.stopPropagation();openAthlete('${r.athleteId}')" style="text-decoration:underline;cursor:pointer">${esc(r.name)}</span> ${nationalRank?`· National #${nationalRank}`:""} ${r.isPr?"· PR":""}
+        <span style="float:right">${fmt5k(r.time)}</span>
+      </summary>
+      <div class="split">
+        Mile 1: <b>${fmtSplit(r.splits.mile1)}</b><br>
+        Mile 2: <b>${fmtSplit(r.splits.mile2)}</b><br>
+        Finish: <b>${fmt5k(r.time)}</b>
+      </div>
+    </details>`;
+  }).join('');
+
+  const individualOnly=meet.details.teamScoring===false;
+  $('meetResults').innerHTML=`
+    <div class="res-box">
+      <b>${esc(meet.name)} — ${individualOnly?"Individual Results":"Team Standings"}</b>
+      <div class="muted">
+        Course difficulty: ${meet.courseDifficulty}/10 ·
+        ${courseDescription(meet.courseDifficulty)}
+      </div>
+      ${individualOnly?'<div class="notice">Individual qualifiers only — no team score or team-record result was recorded.</div>':teamsHtml}
+      <h3>${esc(g.school)} Individual Results</h3>
+      ${runnerHtml}
+    </div>`;
+}
+
+function finalizeNationalSeasonRankings(){
+  ensureNationalData();
+  const snapshot=g.currentNationalRanking?.season===g.season
+    ?g.currentNationalRanking
+    :(g.nationalRankingHistory||[]).find(item=>item.season===g.season);
+  if(!snapshot)return;
+  snapshot.final=true;
+  const existingIndex=g.nationalRankingHistory.findIndex(item=>item.season===g.season);
+  if(existingIndex>=0)g.nationalRankingHistory[existingIndex]=snapshot;
+  else g.nationalRankingHistory.push(snapshot);
+  g.nationalRankingHistory.sort((a,b)=>a.season-b.season);
+  g.currentNationalRanking=null;
+}
+
+function finishSeason() {
+  if(g.hist.some(h=>h.season===g.season)){
+    finalizeNationalSeasonRankings();
+    saveCurrentGame();
+    return;
+  }
+
+  finalizeNationalSeasonRankings();
+  g.hist.unshift({
+    season:g.season,
+    w:g.w,
+    l:g.l,
+    stateTitle:g.champ,
+    nationalTitle:g.nationalTitles>0,
+    nxnQualified:g.nxnQualified,
+    nxrQualified:g.nxrQualified,
+    stateFinish:g.stateFinish,
+    regularSeasonWins:g.regularSeasonWins,
+    regularSeasonLosses:g.regularSeasonLosses,
+    atLargeResult:g.lastAtLargeResult,
+    schedule:JSON.parse(JSON.stringify(g.schedule))
+  });
+
+  log("Season complete.");
+  $('office').textContent=`${g.season} is complete. Review your results before beginning the next season.`;
+  saveCurrentGame();
+}
+
+function nextSeason() {
+  if(g.idx<g.schedule.length)return;
+
+  const graduates=g.roster.filter(a=>a.grade>=12).length;
+  g.roster=g.roster.filter(a=>a.grade<12);
+
+  g.roster.forEach(a=>{
+    a.grade++;
+    // Medium and Hard have no passive offseason development. Athletes keep
+    // their fitness, speed, talent, and experience; only fatigue and injuries
+    // reset. Easy retains its more forgiving offseason progression.
+    if(g.difficulty==="easy"){
+      a.experience=Math.min(5,a.experience+.6);
+      a.fitness=clamp(a.fitness+2,0,100);
+    }
+    a.fatigue=Math.max(0,a.fatigue-20);
+    a.injuryWeeks=0;
+    a.injuryLabel="";
+  });
+
+  const freshmen=Array.from(
+    {length:graduates},
+    ()=>makeAthlete(true)
+  );
+  assignEliteFreshmanTalent(freshmen);
+
+  g.roster.push(...freshmen);
+
+  g.season++;
+  g.currentNationalRanking=null;
+  g.w=0;
+  g.l=0;
+  g.idx=0;
+  g.weeksLeft=8;
+  g.champ=false;
+  g.stateQualified=false;
+  g.stateIndividualQualifiers=[];
+  g.nxrQualified=false;
+  g.nxnQualified=false;
+  g.nxnIndividualQualifiers=[];
+  g.stateFinish=null;
+  g.regularSeasonWins=0;
+  g.regularSeasonLosses=0;
+  g.regularSeasonMeets=0;
+  g.lastAtLargeChance=null;
+  g.lastAtLargeResult="";
+  g.schedule=createSchedule();
+
+  $('meetResults').innerHTML="";
+  g.rosterSize=g.roster.length;
+  $('message').textContent=`The ${g.season} season begins. ${freshmen.length} freshmen joined the roster.`;
+  $('office').textContent=`${graduates} seniors graduated. ${freshmen.length} new freshmen joined the team. Roster size remains ${g.roster.length}.`;
+
+  log(`${graduates} seniors graduated. ${freshmen.length} freshmen joined; roster size remains ${g.roster.length}.`);
+  render();
+  saveCurrentGame();
+}
+
+function renderPastMeet(meet, season) {
+  if(!meet.details)return `<div class="history-meet-empty">${esc(meet.result||"Not raced")}</div>`;
+  const {standings=[],allRunners=[]}=meet.details;
+  const ours=allRunners.filter(r=>r.isUs).sort((a,b)=>a.time-b.time);
+  const teamResults=meet.details.teamScoring
+    ?standings.map((t,i)=>`<div class="res-row"><span>${i+1}. ${esc(t.name)}</span><b>${t.score} pts</b></div>`).join('')
+    :`<div class="muted">Individual qualifiers only — no team score or team record.</div>`;
+  const athleteResults=ours.map(r=>`
+    <details class="history-athlete">
+      <summary><span>#${r.place} · ${esc(r.name)} ${r.isPr?"· PR":""}</span><b>${fmt5k(r.time)}</b></summary>
+      <div class="split">Mile 1: <b>${fmtSplit(r.splits.mile1)}</b><br>Mile 2: <b>${fmtSplit(r.splits.mile2)}</b><br>Finish: <b>${fmt5k(r.time)}</b></div>
+    </details>`).join('');
+  return `<div class="history-meet-results"><div class="muted">${esc(meet.competitionLevel||"Medium Level")} competition · Course difficulty: ${meet.courseDifficulty??meet.details.courseDifficulty??"—"}/10</div>${teamResults}<h3>${esc(g.school)} Individual Results</h3>${athleteResults||'<p class="muted">No team athletes recorded.</p>'}</div>`;
+}
+
+function showHistory() {
+  $('game').classList.add('hidden');
+  $('recordBookScreen').classList.add('hidden');
+  $('historyScreen').classList.remove('hidden');
+  if(!g.hist.length){$('historyContent').innerHTML='<p class="muted">No completed seasons yet.</p>';return;}
+  $('historyContent').innerHTML=g.hist.map(h=>`
+    <details class="history-season">
+      <summary><span>${h.season} · ${h.w}–${h.l}</span><span class="muted">${h.stateTitle?"STATE CHAMPIONS · ":""}${h.nationalTitle?"NATIONAL CHAMPIONS · ":""}${h.nxnQualified?"NXN QUALIFIED":""}</span></summary>
+      <div class="history-season-content">
+        <div class="muted">Regular season: ${h.regularSeasonWins??0}–${h.regularSeasonLosses??0}${h.stateFinish?` · State finish: ${ordinal(h.stateFinish)}`:""}</div>
+        ${(h.schedule||[]).map(m=>`<details class="history-meet"><summary><span>${esc(m.name)}</span><b>${esc(m.result||"Not raced")}</b></summary>${renderPastMeet(m,h.season)}</details>`).join('')}
+      </div>
+    </details>`).join('');
+}
+
+function openRecordBook() {
+  upgradeRecordBook();
+  $('game').classList.add('hidden');
+  $('historyScreen').classList.add('hidden');
+  $('recordBookScreen').classList.remove('hidden');
+
+  const b=g.recordBook;
+  $('recordBookTitle').textContent=`${g.school} Record Book`;
+  $('recordBookSubtitle').textContent=`${g.region} · ${getNxrRegion(g.region)}`;
+
+  $('schoolRecordDisplay').innerHTML=b.schoolRecord
+    ?`<div class="record-time">${fmt5k(b.schoolRecord.time)}</div>
+      <b>${esc(b.schoolRecord.name)}</b><div class="muted">${b.schoolRecord.year}</div>`
+    :'<p class="muted">No school record yet.</p>';
+
+  const list=(items,format,empty)=>items.length
+    ?items.map(format).join('')
+    :`<li>${empty}</li>`;
+
+  $('teamChampionsDisplay').innerHTML=list(
+    b.teamStateChampions,y=>`<li>${y} — State Champions</li>`,"No state titles yet."
+  );
+
+  $('individualChampionsDisplay').innerHTML=list(
+    b.individualStateChampions,x=>`<li>${esc(x.name)} — ${x.year}</li>`,"No individual state champions yet."
+  );
+
+  $('nationalTeamDisplay').innerHTML=list(
+    b.nationalTeamChampions,y=>`<li>${y} — Nike Cross Nationals Champions</li>`,"No national team titles yet."
+  );
+
+  $('nationalIndividualDisplay').innerHTML=list(
+    b.nationalIndividualChampions,x=>`<li>${esc(x.name)} — ${x.year}</li>`,"No national individual champions yet."
+  );
+
+  const winners=Object.values(b.careerWins).filter(x=>x.wins>0).sort((a,b)=>b.wins-a.wins);
+  $('careerWinsDisplay').innerHTML=list(
+    winners,x=>`<li>${esc(x.name)} — ${x.wins} wins</li>`,"No individual wins yet."
+  );
+}
+
+function backToGame() {
+  $('recordBookScreen').classList.add('hidden');
+  $('historyScreen').classList.add('hidden');
+  $('rankingsScreen').classList.add('hidden');
+  $('game').classList.remove('hidden');
+}
+
+/* ---------------- SETTINGS ---------------- */
+
+function openSettings() {
+  $('settingsModal').classList.remove('hidden');
+  $('darkMode').value=document.body.classList.contains('dark')?"on":"off";
+}
+
+function closeSettings() {
+  $('settingsModal').classList.add('hidden');
+}
+
+function setDarkMode(value) {
+  document.body.classList.toggle('dark',value==="on");
+  localStorage.setItem("xcDarkMode",value);
+}
+
+/* ---------------- SAVE MANAGEMENT ---------------- */
+
+function openSaveSlots() {
+  const slots=[];
+
+  for(let i=1;i<=5;i++){
+    const save=getSaveDescription(i);
+
+    let description="Empty save slot";
+    if(save && !save.invalid){
+      description=`${save.school} · ${save.season} · ${save.difficulty.toUpperCase()}`;
+    } else if(save?.invalid) {
+      description="Unreadable save";
+    }
+
+    slots.push(`
+      <div class="save-slot">
+        <strong>Slot ${i}</strong>
+        <small class="slot-description">${esc(description)}</small>
+        <div class="slot-actions">
+          ${save && !save.invalid
+            ? `<button class="alt" onclick="loadSlot(${i})">Play</button>
+               <button class="danger" onclick="deleteSlot(${i})">Delete</button>`
+            : save?.invalid
+              ? `<button class="danger" onclick="deleteSlot(${i})">Delete</button>`
+              : `<button onclick="beginNewSave(${i});closeSaveSlots()">Create New Team</button>`
+          }
+          ${g && activeSlot===i ? `<span class="tag good">Current Save</span>` : ""}
+          ${g ? `<button class="alt" onclick="saveToSlot(${i})">Save Here</button>` : ""}
+        </div>
+      </div>`);
+  }
+
+  $('saveSlots').innerHTML=slots.join('');
+  $('saveModal').classList.remove('hidden');
+}
+
+function closeSaveSlots() {
+  $('saveModal').classList.add('hidden');
+}
+
+function saveToSlot(i) {
+  if(!g)return;
+
+  const existing=getSaveData(i);
+  if(existing && i!==activeSlot){
+    if(!confirm(`Slot ${i} already contains a team. Overwrite it with your current game?`))return;
+  }
+
+  try{
+    localStorage.setItem(`${SAVE_PREFIX}${i}`,JSON.stringify(g));
+    activeSlot=i;
+    $('office').textContent=`Game saved successfully in Slot ${i}.`;
+    openSaveSlots();
+    render();
+  }catch(e){
+    alert("Unable to save. Browser storage may be full.");
+  }
+}
+
+function saveSlot(i) {
+  saveToSlot(i);
+}
+
+function loadSlot(i) {
+  const data=getSaveData(i);
+  if(!data){alert("That save slot is empty.");return;}
+
+  try{
+    g=JSON.parse(data);
+    upgradeRecordBook();
+
+    g.roster.forEach(a=>{
+      a.talent??=a.ability??60;
+      a.speed=Math.round(a.speed??a.ability??60);
+      a.fitness=Math.round(a.fitness??60);
+      a.results??=[];
+      a.injuryWeeks??=0;
+      delete a.hillRunning;
+      delete a.strength;
+      a.potential??=70;
+      a.consistency=Math.round(a.consistency??75);
+      a.experience??=0;
+      a.fatigue??=0;
+      a.grade??=9;
+    });
+
+    g.difficulty??="medium";
+    g.rosterSize=clamp(Number(g.rosterSize)||g.roster.length,10,30);
+    if(g.roster.length>g.rosterSize){
+      g.roster=g.roster.sort((a,b)=>baseRate(b)-baseRate(a)).slice(0,g.rosterSize);
+    }
+    g.stateQualified??=false;
+    g.stateIndividualQualifiers??=[];
+    g.nxrQualified??=false;
+    g.nxnQualified??=false;
+    g.nxnIndividualQualifiers??=[];
+    g.stateFinish??=null;
+    g.regularSeasonWins??=0;
+    g.regularSeasonLosses??=0;
+    g.regularSeasonMeets??=0;
+    g.lastAtLargeChance??=null;
+    g.lastAtLargeResult??="";
+    g.hist??=[];
+    g.journal??=[];
+    g.schedule??=[];
+    ensureNationalData();
+
+    if(g.region==="California"){
+      const oldIndex=g.idx||0;
+      let removedBeforeIndex=0;
+      g.schedule=g.schedule.filter((meet,index)=>{
+        const duplicate=meet.name==="CIF State Cross Country Championships";
+        if(duplicate&&index<oldIndex)removedBeforeIndex++;
+        return !duplicate;
+      });
+      g.idx=Math.max(0,oldIndex-removedBeforeIndex);
+      const cifIndex=g.schedule.findIndex(meet=>meet.name==="California CIF Championship");
+      const hasRegional=g.schedule.some(meet=>meet.name==="Regional Championship");
+      if(cifIndex>=0&&!hasRegional&&!g.schedule[cifIndex].done){
+        g.schedule.splice(cifIndex,0,{
+          name:"Regional Championship",done:false,result:"",details:null,
+          type:"Championship",courseDifficulty:4
+        });
+        if(cifIndex<g.idx)g.idx++;
+      }
+    }
+
+    const completedRegional=g.schedule.find(meet=>meet.name==="Regional Championship"&&meet.done&&meet.details);
+    if(completedRegional){
+      const regionalStandings=completedRegional.details.standings||[];
+      const ourRegionalIndex=regionalStandings.findIndex(team=>team.name===g.school);
+      if(ourRegionalIndex>=0&&g.stateIndividualQualifiers.length===0){
+        g.stateQualified=ourRegionalIndex<4;
+        g.stateIndividualQualifiers=(completedRegional.details.allRunners||[])
+          .filter(r=>r.isUs&&r.place<=10).map(r=>r.athleteId);
+      }
+    }
+
+    repairScheduleCourseDifficulties(g.schedule);
+
+    activeSlot=i;
+    pendingSlot=null;
+
+    $('setup').classList.add('hidden');
+    $('saveSelectScreen').classList.add('hidden');
+    $('game').classList.remove('hidden');
+    $('recordBookScreen').classList.add('hidden');
+    $('historyScreen').classList.add('hidden');
+    $('rankingsScreen').classList.add('hidden');
+    $('meetResults').innerHTML="";
+
+    closeSaveSlots();
+    render();
+    $('office').textContent=`Loaded Save Slot ${i}.`;
+    saveCurrentGame();
+  }catch(e){
+    console.error(e);
+    alert("This save could not be loaded.");
+  }
+}
+
+function deleteSlot(i) {
+  const data=getSaveData(i);
+  if(!data){
+    alert("This save slot is already empty.");
+    renderSaveSelection();
+    return;
+  }
+
+  const save=getSaveDescription(i);
+  const label=save && !save.invalid ? save.school : `Save Slot ${i}`;
+
+  const confirmed=confirm(
+    `Are you sure you want to delete ${label} from Save Slot ${i}?\n\nThis will permanently erase this team from this browser. This action cannot be undone.`
+  );
+
+  if(!confirmed)return;
+
+  localStorage.removeItem(`${SAVE_PREFIX}${i}`);
+
+  if(activeSlot===i){
+    g=null;
+    activeSlot=null;
+  }
+
+  alert(`Save Slot ${i} has been deleted.`);
+  closeSaveSlots();
+  renderSaveSelection();
+}
+
+/* ---------------- INITIALIZATION ---------------- */
+
+$('difficulty').addEventListener('change',()=>{
+  $('difficultyDescription').textContent=
+    difficultySettings[$('difficulty').value].description;
+});
+
+$('rosterSize').addEventListener('input',()=>{
+  $('rosterSizeValue').textContent=`${$('rosterSize').value} runners`;
+});
+
+const savedDark=localStorage.getItem("xcDarkMode");
+if(savedDark==="on")document.body.classList.add("dark");
+
+renderSaveSelection();
+</script>
+</body>
+</html>
