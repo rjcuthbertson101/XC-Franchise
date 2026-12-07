@@ -226,6 +226,11 @@ body.dark .season-best-time{color:#fff}
       </select>
       <p class="muted" id="difficultyDescription">Medium: Balanced starting ratings and development.</p>
     </div>
+    <div class="full">
+      <label for="rosterSize">Team Size: <strong id="rosterSizeValue">20 runners</strong></label>
+      <input id="rosterSize" type="range" min="10" max="30" step="1" value="20">
+      <p class="muted">Your roster size stays constant each season. Every graduating senior is replaced by one freshman.</p>
+    </div>
   </div>
   <button onclick="start()">Create Team</button>
 </section>
@@ -440,8 +445,8 @@ function getNxrRegion(state) {
 
 const difficultySettings = {
   easy:{start:1.12,gain:1.2,injuryMultiplier:.85,description:"Easy: Higher starting ratings, faster development, and fewer injuries."},
-  medium:{start:1,gain:1,injuryMultiplier:1,description:"Medium: Balanced starting ratings, development, and injury risk."},
-  hard:{start:.87,gain:.72,injuryMultiplier:1.2,description:"Hard: Lower starting ratings, slower development, and a slightly higher injury risk."}
+  medium:{start:1,gain:1,injuryMultiplier:1,description:"Medium: Balanced starting ratings and in-season development, with no offseason development."},
+  hard:{start:.87,gain:1.2,injuryMultiplier:1.2,description:"Hard: Lower starting ratings, stronger national competition, higher injury risk, and no offseason development. Training is your main path to improvement."}
 };
 
 /* ---------------- COURSE DIFFICULTY SYSTEM ---------------- */
@@ -796,10 +801,13 @@ function start() {
     return;
   }
 
+  const rosterSize=clamp(Number($('rosterSize').value)||20,10,30);
+
   g={
     school,region:$('region').value,
     p:$('primary').value,s:$('secondary').value,
     difficulty:$('difficulty').value,
+    rosterSize,
     season:2026,w:0,l:0,titles:0,
     nationalTitles:0,idx:0,weeksLeft:8,
     champ:false,stateQualified:false,stateIndividualQualifiers:[],
@@ -814,7 +822,7 @@ function start() {
     recordBook:createRecordBook()
   };
 
-  g.roster=Array.from({length:14},()=>makeAthlete());
+  g.roster=Array.from({length:g.rosterSize},()=>makeAthlete());
   assignEliteFreshmanTalent(g.roster.filter(a=>a.grade===9));
   g.schedule=createSchedule();
 
@@ -866,7 +874,7 @@ function render() {
   $('ovr').textContent=`${teamRate()}/100`;
   $('titles').textContent=g.titles;
   $('teamInfo').textContent=
-    `${g.difficulty.toUpperCase()} difficulty · ${getNxrRegion(g.region)} · ${g.roster.length} athletes`;
+    `${g.difficulty.toUpperCase()} difficulty · ${getNxrRegion(g.region)} · ${g.roster.length}/${g.rosterSize||g.roster.length} athletes`;
 
   const done=g.idx>=g.schedule.length;
   const next=g.schedule[g.idx];
@@ -1196,7 +1204,7 @@ function ordinal(n) {
   return n+({1:"st",2:"nd",3:"rd"}[n%10]||"th");
 }
 
-function makeOpponentTeamRatings(fieldType,count,competitionLevel="Medium Level") {
+function makeOpponentTeamRatings(fieldType,count,competitionLevel="Medium Level",difficulty="medium") {
   const ratings=[];
   let bands=[];
   if(fieldType==="state"){
@@ -1206,7 +1214,12 @@ function makeOpponentTeamRatings(fieldType,count,competitionLevel="Medium Level"
   }else if(fieldType==="nxr"){
     bands=[[97,99,2],[94,97,4],[91,94,3],[88,91,2],[85,89,3]];
   }else if(fieldType==="nxn"){
-    bands=[[99,100,3],[96,99,5],[93,96,6],[90,94,4]];
+    // Fixed national competition by difficulty. These ratings never react to
+    // the player's results, titles, or team strength. Hard is consistently
+    // stronger than Medium, while both remain tougher than the NXR field.
+    bands=difficulty==="hard"
+      ?[[96,99,3],[93,96,5],[90,93,6],[87,91,4]]
+      :[[95,98,3],[92,95,5],[89,92,6],[86,90,4]];
   }else if(fieldType==="cif"){
     // California's state championship is elite, but not quite as deep as NXR.
     bands=[[94,97,3],[91,95,5],[88,92,4]];
@@ -1334,6 +1347,23 @@ function determineAtLargeBid(rank,average,meetName) {
 
 /* ---------------- RACE SIMULATION ---------------- */
 
+function selectMeetEntrants(healthy,meetType,stateIndividuals=[],nxnIndividuals=[]) {
+  const ranked=[...healthy].sort((a,b)=>rate(b)-rate(a));
+  if(meetType==="regional")return ranked.slice(0,10);
+  if(meetType==="state"){
+    return stateIndividuals.length
+      ?ranked.filter(a=>stateIndividuals.includes(a.id)).slice(0,10)
+      :ranked.slice(0,10);
+  }
+  if(meetType==="nxr")return ranked.slice(0,7);
+  if(meetType==="nxn"){
+    return nxnIndividuals.length
+      ?ranked.filter(a=>nxnIndividuals.includes(a.id)).slice(0,7)
+      :ranked.slice(0,7);
+  }
+  return ranked;
+}
+
 function race() {
   if(g.idx>=g.schedule.length||g.weeksLeft>0)return;
 
@@ -1381,9 +1411,13 @@ function race() {
     if(g.idx<g.schedule.length)g.weeksLeft=2;else finishSeason();
     render();saveCurrentGame();return;
   }
-  let eligible=healthy;
-  if(isState&&!g.stateQualified)eligible=healthy.filter(a=>stateIndividuals.includes(a.id));
-  else if(isNxn&&!g.nxnQualified)eligible=healthy.filter(a=>nxnIndividuals.includes(a.id));
+  const entryType=isRegional?"regional":isState?"state":isNxr?"nxr":isNxn?"nxn":"regular";
+  let eligible=selectMeetEntrants(
+    healthy,
+    entryType,
+    isState&&!g.stateQualified?stateIndividuals:[],
+    isNxn&&!g.nxnQualified?nxnIndividuals:[]
+  );
 
   if(!eligible.length){
     meet.done=true; meet.result="NO HEALTHY QUALIFIERS AVAILABLE";
@@ -1411,7 +1445,7 @@ function race() {
   const opponentCount=isNxn?18:isCaliforniaCif?12:isNxr?14:isState?10:isRegional?7:isConference?4:
     competitionLevel==="Extreme Level"?13:competitionLevel==="High Level"?10:competitionLevel==="Medium Level"?7:4;
   const fieldType=isNxn?"nxn":isCaliforniaCif?"cif":isState?"state":isNxr?"nxr":isRegional?"regional":isConference?"conference":"regular";
-  const opponentRatings=makeOpponentTeamRatings(fieldType,opponentCount,competitionLevel);
+  const opponentRatings=makeOpponentTeamRatings(fieldType,opponentCount,competitionLevel,g.difficulty);
   const teams=[];
   const allRunners=[...ourRunners];
   for(let i=0;i<opponentCount;i++){
@@ -1598,15 +1632,20 @@ function nextSeason() {
 
   g.roster.forEach(a=>{
     a.grade++;
-    a.experience=Math.min(5,a.experience+.6);
+    // Medium and Hard have no passive offseason development. Athletes keep
+    // their fitness, speed, talent, and experience; only fatigue and injuries
+    // reset. Easy retains its more forgiving offseason progression.
+    if(g.difficulty==="easy"){
+      a.experience=Math.min(5,a.experience+.6);
+      a.fitness=clamp(a.fitness+2,0,100);
+    }
     a.fatigue=Math.max(0,a.fatigue-20);
-    a.fitness=clamp(a.fitness+2,0,100);
     a.injuryWeeks=0;
     a.injuryLabel="";
   });
 
   const freshmen=Array.from(
-    {length:Math.max(5,graduates+2)},
+    {length:graduates},
     ()=>makeAthlete(true)
   );
   assignEliteFreshmanTalent(freshmen);
@@ -1633,10 +1672,11 @@ function nextSeason() {
   g.schedule=createSchedule();
 
   $('meetResults').innerHTML="";
+  g.rosterSize=g.roster.length;
   $('message').textContent=`The ${g.season} season begins. ${freshmen.length} freshmen joined the roster.`;
-  $('office').textContent=`${graduates} seniors graduated. ${freshmen.length} new freshmen joined the team.`;
+  $('office').textContent=`${graduates} seniors graduated. ${freshmen.length} new freshmen joined the team. Roster size remains ${g.roster.length}.`;
 
-  log(`${graduates} seniors graduated. ${freshmen.length} freshmen joined.`);
+  log(`${graduates} seniors graduated. ${freshmen.length} freshmen joined; roster size remains ${g.roster.length}.`);
   render();
   saveCurrentGame();
 }
@@ -1822,6 +1862,10 @@ function loadSlot(i) {
     });
 
     g.difficulty??="medium";
+    g.rosterSize=clamp(Number(g.rosterSize)||g.roster.length,10,30);
+    if(g.roster.length>g.rosterSize){
+      g.roster=g.roster.sort((a,b)=>baseRate(b)-baseRate(a)).slice(0,g.rosterSize);
+    }
     g.stateQualified??=false;
     g.stateIndividualQualifiers??=[];
     g.nxrQualified??=false;
@@ -1924,6 +1968,10 @@ function deleteSlot(i) {
 $('difficulty').addEventListener('change',()=>{
   $('difficultyDescription').textContent=
     difficultySettings[$('difficulty').value].description;
+});
+
+$('rosterSize').addEventListener('input',()=>{
+  $('rosterSizeValue').textContent=`${$('rosterSize').value} runners`;
 });
 
 const savedDark=localStorage.getItem("xcDarkMode");
