@@ -365,8 +365,22 @@ body.dark .season-best-time{color:#fff}
     <p id="rankingsMeta" class="muted">Rankings update after each meet.</p>
     <div class="ranking-controls">
       <div>
-        <label for="rankingHistorySelect">Ranking snapshot</label>
-        <select id="rankingHistorySelect" onchange="renderNationalRankings()"></select>
+        <label for="rankingSeasonSelect">Season</label>
+        <select id="rankingSeasonSelect" onchange="renderNationalRankings()"></select>
+      </div>
+      <div>
+        <label for="rankingStateSelect">State</label>
+        <select id="rankingStateSelect" onchange="renderNationalRankings()">
+          <option value="all">All States</option>
+          <option>Alabama</option><option>Alaska</option><option>Arizona</option><option>Arkansas</option><option>California</option><option>Colorado</option>
+          <option>Connecticut</option><option>Delaware</option><option>District of Columbia</option><option>Florida</option><option>Georgia</option><option>Hawaii</option><option>Idaho</option>
+          <option>Illinois</option><option>Indiana</option><option>Iowa</option><option>Kansas</option><option>Kentucky</option><option>Louisiana</option><option>Maine</option>
+          <option>Maryland</option><option>Massachusetts</option><option>Michigan</option><option>Minnesota</option><option>Mississippi</option><option>Missouri</option><option>Montana</option>
+          <option>Nebraska</option><option>Nevada</option><option>New Hampshire</option><option>New Jersey</option><option>New Mexico</option><option>New York</option><option>North Carolina</option>
+          <option>North Dakota</option><option>Ohio</option><option>Oklahoma</option><option>Oregon</option><option>Pennsylvania</option><option>Rhode Island</option><option>South Carolina</option>
+          <option>South Dakota</option><option>Tennessee</option><option>Texas</option><option>Utah</option><option>Vermont</option><option>Virginia</option><option>Washington</option>
+          <option>West Virginia</option><option>Wisconsin</option><option>Wyoming</option>
+        </select>
       </div>
       <div>
         <label for="rankingSearch">Search</label>
@@ -375,9 +389,8 @@ body.dark .season-best-time{color:#fff}
       <div>
         <label for="rankingSort">Sort by</label>
         <select id="rankingSort" onchange="renderNationalRankings()">
-          <option value="rank">National rank</option>
+          <option value="rank">Rank</option>
           <option value="performance">Performance</option>
-          <option value="state">State</option>
         </select>
       </div>
     </div>
@@ -518,7 +531,7 @@ const championshipCourseDifficulties = {
   "Regional Championship":4,
   "State Championship":3,
   "CIF State Cross Country Championships":3,
-  "Nike Cross Nationals (NXN)":7
+  "Nike Cross Nationals (NXN)":5
 };
 
 const championshipCompetitionLevels = {
@@ -875,96 +888,156 @@ function ensureNationalData(){
     g.nationalDatabase=createNationalDatabase();
   }
   g.nationalRankingHistory??=[];
+  g.nationalArchive??={};
+
+  // Migrate older weekly snapshots into one final snapshot per completed season.
+  // The newest snapshot from the active, unfinished season remains temporary
+  // so live roster/result rank labels can still update without entering history.
+  if(g.nationalRankingHistoryVersion!==2){
+    const completedSeasons=new Set((g.hist||[]).map(item=>Number(item.season)));
+    const finals=new Map();
+    let currentSnapshot=g.currentNationalRanking?.actualTimes?g.currentNationalRanking:null;
+    for(const snapshot of g.nationalRankingHistory){
+      if(!snapshot?.actualTimes)continue;
+      const season=Number(snapshot.season);
+      if(!Number.isFinite(season))continue;
+      if(completedSeasons.has(season))finals.set(season,{...snapshot,final:true});
+      else if(season===Number(g.season))currentSnapshot={...snapshot,final:false};
+    }
+    g.nationalRankingHistory=Array.from(finals.values()).sort((a,b)=>a.season-b.season);
+    g.currentNationalRanking=currentSnapshot&&Number(currentSnapshot.season)===Number(g.season)&&!completedSeasons.has(Number(g.season))
+      ?currentSnapshot:null;
+    g.nationalRankingHistoryVersion=2;
+  }
   buildNationalLookups();
 }
 
-function rankingOffsetForMeet(index){
-  return [30,25,20,15,10,7,5,2,0,0][index]??0;
+function athleteActualSeasonBestSeconds(a,season=g.season){
+  const results=(a.results||[]).filter(r=>Number(r.year)===Number(season)&&Number.isFinite(Number(r.time))&&Number(r.time)>0);
+  if(!results.length)return null;
+  return Math.min(...results.map(r=>Number(r.time)*60));
 }
 
-function athleteProjectedSeconds(a){
-  const ability=ratingToMinutes(rate(a))*60;
-  const results=(a.results||[]).filter(r=>Number.isFinite(Number(r.time)));
-  const normalized=results.map(r=>Number(r.time)/coursePerformanceFactor(r.courseDifficulty??3));
-  if(!normalized.length){
-    if(!Number.isFinite(Number(a.pr))||Number(a.pr)<=0)return ability;
-    const best=Number(a.pr)*60;
-    return ability*.55+best*.45;
+function getSnapshotTeamRows(snapshot){
+  if(Array.isArray(snapshot?.allTeamRows)){
+    return snapshot.allTeamRows.map(entry=>{
+      if(!Array.isArray(entry))return entry;
+      const team=nationalTeamLookup.get(entry[0]);
+      return team?{id:entry[0],name:team.name,state:team.state,avgTime:entry[1],isPlayer:false}:null;
+    }).filter(Boolean);
   }
-  const best=Math.min(...normalized)*60;
-  const recent=normalized.slice(-3);
-  const recentAverage=recent.reduce((sum,t)=>sum+t,0)/recent.length*60;
-  const consistencyPenalty=(90-clamp(Number(a.consistency)||80,65,100))*.08;
-  return ability*.45+best*.35+recentAverage*.20+consistencyPenalty;
+  // Backfill the active season from its saved meet-best values when opening a
+  // save created before full state tables were stored.
+  if(snapshot&&Number(snapshot.season)===Number(g?.season)&&g?.nationalDatabase?.teams){
+    const rows=[];
+    g.nationalDatabase.teams.forEach(team=>{
+      const times=team.athletes.filter(a=>a.seasonBestSeason===snapshot.season&&Number.isFinite(a.seasonBest)).map(a=>a.seasonBest).sort((a,b)=>a-b).slice(0,5);
+      if(times.length===5)rows.push({id:team.id,name:team.name,state:team.state,avgTime:times.reduce((sum,t)=>sum+t,0)/5,isPlayer:false});
+    });
+    if(Number.isFinite(snapshot.playerTeamAvg))rows.push({id:"PLAYER",name:g.school,state:g.region,avgTime:snapshot.playerTeamAvg,isPlayer:true});
+    return rows.sort((a,b)=>a.avgTime-b.avgTime);
+  }
+  return snapshot?.teamRows||[];
+}
+
+function getSnapshotIndividualRows(snapshot){
+  if(Array.isArray(snapshot?.allIndividualRows)){
+    return snapshot.allIndividualRows.map(entry=>{
+      if(!Array.isArray(entry))return entry;
+      const found=nationalAthleteLookup.get(entry[0]);
+      return found?{id:entry[0],name:found.athlete.name,school:found.team.name,state:found.team.state,grade:found.athlete.grade,time:entry[1],isPlayer:false}:null;
+    }).filter(Boolean);
+  }
+  // Player results and generated national bests are still available for the
+  // active season, so older active-season saves can show full state tables.
+  if(snapshot&&Number(snapshot.season)===Number(g?.season)&&g?.nationalDatabase?.teams){
+    const rows=[];
+    g.nationalDatabase.teams.forEach(team=>team.athletes.forEach(a=>{
+      if(a.seasonBestSeason===snapshot.season&&Number.isFinite(a.seasonBest))rows.push({id:a.id,name:a.name,school:team.name,state:team.state,grade:a.grade,time:a.seasonBest,isPlayer:false});
+    }));
+    g.roster.filter(a=>a.grade<=12).forEach(a=>{
+      const best=athleteActualSeasonBestSeconds(a,snapshot.season);
+      if(best!==null)rows.push({id:`P:${a.id}`,name:a.name,school:g.school,state:g.region,grade:a.grade,time:best,isPlayer:true,athleteId:a.id});
+    });
+    return rows.sort((a,b)=>a.time-b.time);
+  }
+  return snapshot?.individualRows||[];
+}
+
+function getSnapshotTeamRow(id,snapshot){
+  return getSnapshotTeamRows(snapshot).find(row=>row.id===id)||null;
+}
+
+function getSnapshotIndividualRow(id,snapshot){
+  return getSnapshotIndividualRows(snapshot).find(row=>row.id===id)||null;
 }
 
 function getSnapshotTeamIds(snapshot){
-  return snapshot?.teamOrder?snapshot.teamOrder.split(",").filter(Boolean):[];
+  return getSnapshotTeamRows(snapshot).map(row=>row.id);
 }
 
 function getSnapshotIndividualIds(snapshot){
-  return snapshot?.individualOrder?snapshot.individualOrder.split(",").filter(Boolean):[];
+  return getSnapshotIndividualRows(snapshot).map(row=>row.id);
+}
+
+function getRankingSnapshots(){
+  const snapshots=[...(g?.nationalRankingHistory||[])];
+  const current=g?.currentNationalRanking;
+  if(current?.actualTimes&&Number(current.season)===Number(g.season)&&!snapshots.some(s=>Number(s.season)===Number(current.season))){
+    snapshots.push(current);
+  }
+  return snapshots.sort((a,b)=>Number(a.season)-Number(b.season));
 }
 
 function getCurrentNationalSnapshot(){
-  if(!g?.nationalRankingHistory?.length)return null;
-  const latest=g.nationalRankingHistory[g.nationalRankingHistory.length-1];
-  return latest.season===g.season?latest:null;
+  if(!g)return null;
+  if(g.currentNationalRanking?.season===g.season)return g.currentNationalRanking;
+  const history=g.nationalRankingHistory||[];
+  const latest=history[history.length-1];
+  return latest?.season===g.season?latest:null;
 }
 
 function getCurrentIndividualRank(id){
   const snapshot=getCurrentNationalSnapshot();
   if(!snapshot)return null;
   const index=getSnapshotIndividualIds(snapshot).indexOf(`P:${id}`);
-  return index>=0?index+1:null;
+  return index>=0&&index<500?index+1:null;
 }
 
 function getPreviousIndividualRank(id){
   const history=g?.nationalRankingHistory||[];
-  if(history.length<2)return null;
-  const previous=history[history.length-2];
+  if(!history.length)return null;
+  const previous=history[history.length-1];
   const index=getSnapshotIndividualIds(previous).indexOf(`P:${id}`);
-  return index>=0?index+1:null;
-}
-
-function getSnapshotTeamRow(id,snapshot){
-  if(id==="PLAYER")return {
-    id,name:g.school,state:g.region,avgTime:snapshot.playerTeamAvg,isPlayer:true
-  };
-  const team=nationalTeamLookup.get(id);
-  if(!team)return null;
-  return {id,name:team.name,state:team.state,avgTime:team.baseTime+snapshot.offset,isPlayer:false};
-}
-
-function getSnapshotIndividualRow(id,snapshot){
-  if(String(id).startsWith("P:")){
-    const saved=snapshot.playerRows?.find(row=>row.id===id);
-    const archived=g.nationalArchive?.[String(id).slice(2)];
-    return saved&&archived?{...archived,id,time:saved.time,isPlayer:true}:null;
-  }
-  const found=nationalAthleteLookup.get(id);
-  if(!found)return null;
-  return {
-    id,name:found.athlete.name,school:found.team.name,state:found.team.state,
-    grade:found.athlete.grade,time:found.team.baseTime+found.athlete.offset+snapshot.offset,
-    isPlayer:false
-  };
+  return index>=0&&index<500?index+1:null;
 }
 
 function updateNationalRankings(meet,meetIndex){
   ensureNationalData();
-  const offset=rankingOffsetForMeet(meetIndex);
   const teamRows=[];
   const individualRows=[];
+  const teamTopFives={};
 
+  // The generated national field receives a simulated race result at each
+  // completed meet. Rankings use the best recorded result this season, not
+  // the athlete's underlying rating or a projected performance.
   g.nationalDatabase.teams.forEach(team=>{
-    const runners=team.athletes.map(a=>({
-      id:a.id,name:a.name,school:team.name,state:team.state,grade:a.grade,
-      time:team.baseTime+a.offset+offset,isPlayer:false
-    }));
-    runners.forEach(r=>individualRows.push(r));
-    const topFive=runners.slice().sort((a,b)=>a.time-b.time).slice(0,5);
+    team.athletes.forEach(a=>{
+      if(a.seasonBestSeason!==g.season){
+        a.seasonBestSeason=g.season;
+        a.seasonBest=null;
+      }
+      const expectedSeconds=team.baseTime+a.offset;
+      const raceSeconds=expectedSeconds*(1+rand(-.012,.012));
+      if(!Number.isFinite(a.seasonBest)||raceSeconds<a.seasonBest)a.seasonBest=raceSeconds;
+      individualRows.push({
+        id:a.id,name:a.name,school:team.name,state:team.state,grade:a.grade,
+        time:a.seasonBest,isPlayer:false
+      });
+    });
+    const topFive=team.athletes.filter(a=>Number.isFinite(a.seasonBest)).map(a=>({name:a.name,time:a.seasonBest})).sort((a,b)=>a.time-b.time).slice(0,5);
     if(topFive.length===5){
+      teamTopFives[team.id]=topFive;
       teamRows.push({
         id:team.id,name:team.name,state:team.state,
         avgTime:topFive.reduce((sum,r)=>sum+r.time,0)/5,isPlayer:false
@@ -974,17 +1047,19 @@ function updateNationalRankings(meet,meetIndex){
 
   const active=g.roster.filter(a=>a.grade<=12);
   active.forEach(a=>{
-    g.nationalArchive[a.id]={
-      name:a.name,school:g.school,state:g.region,grade:a.grade
-    };
-    individualRows.push({
-    id:`P:${a.id}`,name:a.name,school:g.school,state:g.region,grade:a.grade,
-      time:athleteProjectedSeconds(a)+offset,isPlayer:true,athleteId:a.id
-    });
+    g.nationalArchive[a.id]={name:a.name,school:g.school,state:g.region,grade:a.grade};
+    const best=athleteActualSeasonBestSeconds(a);
+    if(best!==null){
+      individualRows.push({
+        id:`P:${a.id}`,name:a.name,school:g.school,state:g.region,grade:a.grade,
+        time:best,isPlayer:true,athleteId:a.id
+      });
+    }
   });
 
-  const playerTopFive=active.filter(a=>a.injuryWeeks===0)
-    .map(a=>({name:a.name,time:athleteProjectedSeconds(a)+offset}))
+  const playerTopFive=active
+    .map(a=>({name:a.name,time:athleteActualSeasonBestSeconds(a)}))
+    .filter(a=>Number.isFinite(a.time))
     .sort((a,b)=>a.time-b.time).slice(0,5);
   let playerTeamAvg=null;
   if(playerTopFive.length===5){
@@ -997,21 +1072,22 @@ function updateNationalRankings(meet,meetIndex){
   const topTeams=teamRows.slice(0,100);
   const topIndividuals=individualRows.slice(0,500);
   const snapshot={
-    season:g.season,meet:meet.name,offset,
-    teamOrder:topTeams.map(row=>row.id).join(","),
-    individualOrder:topIndividuals.map(row=>row.id).join(","),
+    actualTimes:true,
+    season:g.season,meet:meet.name,
+    teamRows:topTeams,
+    individualRows:topIndividuals,
+    // Compact full-field results make complete state rankings possible without
+    // duplicating synthetic school and athlete names in every season snapshot.
+    allTeamRows:teamRows.map(row=>row.isPlayer?row:[row.id,row.avgTime]),
+    allIndividualRows:individualRows.map(row=>row.isPlayer?row:[row.id,row.time]),
     playerTeamAvg,
     playerTeamRunners:playerTopFive,
-    playerRows:topIndividuals.filter(row=>row.isPlayer).map(row=>({
-      id:row.id,time:row.time
-    }))
+    teamTopFives,
+    final:false
   };
-  g.nationalRankingHistory.push(snapshot);
-}
-
-function getNationalTeamData(id,snapshot){
-  if(id==="PLAYER")return {id,name:g.school,state:g.region,avgTime:snapshot?.playerTeamAvg,isPlayer:true};
-  return nationalTeamLookup.get(id)||null;
+  // Keep only the latest in-season table in working state. It is not added to
+  // the historical selector until the season is complete.
+  g.currentNationalRanking=snapshot;
 }
 
 function rankingMovement(currentRank,previousRank){
@@ -1036,67 +1112,71 @@ function setRankingTab(tab){
   renderNationalRankings();
 }
 
-function renderNationalRankings(resetSnapshot=false){
+function renderNationalRankings(resetSeason=false){
   if(!g)return;
-  const history=g.nationalRankingHistory||[];
-  const select=$("rankingHistorySelect");
-  if(!select)return;
-  const oldValue=resetSnapshot?"":select.value;
-  select.innerHTML=history.map((snap,index)=>
-    `<option value="${index}">Season ${snap.season} · ${esc(snap.meet)}</option>`
+  const snapshots=getRankingSnapshots();
+  const seasonSelect=$("rankingSeasonSelect");
+  const stateSelect=$("rankingStateSelect");
+  if(!seasonSelect||!stateSelect)return;
+  const oldValue=resetSeason?"":seasonSelect.value;
+  seasonSelect.innerHTML=snapshots.map((snap,index)=>
+    `<option value="${index}">Season ${snap.season}${snap.final?" · Final": " · Current"}</option>`
   ).join('');
-  if(history.length){
-    const chosen=oldValue!==""&&Number(oldValue)<history.length?Number(oldValue):history.length-1;
-    select.value=String(chosen);
+  if(snapshots.length){
+    const valid=oldValue!==""&&Number(oldValue)>=0&&Number(oldValue)<snapshots.length;
+    const chosen=valid?Number(oldValue):snapshots.length-1;
+    seasonSelect.value=String(chosen);
   }
-  const index=history.length?Number(select.value):-1;
-  const snapshot=index>=0?history[index]:null;
-  const previous=index>0?history[index-1]:null;
+  const index=snapshots.length?Number(seasonSelect.value):-1;
+  const snapshot=index>=0?snapshots[index]:null;
+  const previous=index>0?snapshots[index-1]:null;
+  const selectedState=stateSelect.value||"all";
+  const stateLabel=selectedState==="all"?"National":"State";
   $("rankingsMeta").textContent=snapshot
-    ?`Season ${snapshot.season} · ${snapshot.meet} · Rankings updated after this meet · ${snapshot.offset?`Early-season calibration: +${snapshot.offset}s`:'Final-season calibration'}`
-    :"National rankings will be generated after your first meet.";
+    ?`Season ${snapshot.season}${snapshot.final?" final rankings":" current standings"} · ${snapshot.final?`Final meet: ${snapshot.meet}`:`Latest completed meet: ${snapshot.meet}`} · ${selectedState==="all"?"All states":"State: "+selectedState} · Based on season-best recorded 5K times`
+    :"National and state rankings will appear after your first completed meet.";
   $("teamRankTab").className=nationalRankingsTab==="teams"?"active":"alt";
   $("individualRankTab").className=nationalRankingsTab==="individuals"?"active":"alt";
   if(!snapshot){
-    $("nationalRankingContent").innerHTML='<p class="muted">Complete your first meet to generate the national top 100 teams and top 500 individuals.</p>';
+    $("nationalRankingContent").innerHTML='<p class="muted">Complete your first meet to generate rankings. Previous seasons will retain only their final rankings.</p>';
     return;
   }
   const query=($("rankingSearch").value||"").trim().toLowerCase();
   const sort=$("rankingSort").value||"rank";
   if(nationalRankingsTab==="teams"){
-    const ids=getSnapshotTeamIds(snapshot);
-    const previousRanks=new Map(getSnapshotTeamIds(previous).map((id,i)=>[id,i+1]));
-    let rows=ids.map((id,i)=>{
-      const row=getSnapshotTeamRow(id,snapshot);
-      return row?{...row,rank:i+1,previousRank:previousRanks.get(id)||null}:null;
-    }).filter(Boolean);
+    const currentRows=getSnapshotTeamRows(snapshot).filter(row=>selectedState==="all"||row.state===selectedState);
+    const previousRows=getSnapshotTeamRows(previous).filter(row=>selectedState==="all"||row.state===selectedState);
+    const previousRanks=new Map(previousRows.map((row,i)=>[row.id,i+1]));
+    let rows=currentRows.map((row,i)=>({...row,rank:i+1,previousRank:previousRanks.get(row.id)||null}));
+    const isNational=selectedState==="all";
+    if(isNational)rows=rows.slice(0,100);
     if(query)rows=rows.filter(row=>`${row.name} ${row.state}`.toLowerCase().includes(query));
-    if(sort==="state")rows.sort((a,b)=>a.state.localeCompare(b.state)||a.rank-b.rank);
-    else if(sort==="performance")rows.sort((a,b)=>a.avgTime-b.avgTime);
+    if(sort==="performance")rows.sort((a,b)=>a.avgTime-b.avgTime);
     else rows.sort((a,b)=>a.rank-b.rank);
-    $("nationalRankingContent").innerHTML=`<div class="muted">Top 100 nationally ranked teams · Team performance is the average projected 5K of the five fastest eligible runners.</div><div class="ranking-scroll"><table class="ranking-table"><thead><tr><th>Rank</th><th>School</th><th>State</th><th>Top-5 Avg.</th><th>Movement</th></tr></thead><tbody>${rows.map(row=>`<tr class="rank-click ${row.rank<=10?'rank-top':''}" onclick="openNationalTeam('${row.id}',${index})"><td class="rank-number">${row.rank}</td><td>${esc(row.name)}</td><td>${esc(row.state)}</td><td><b>${fmt5k(row.avgTime/60)}</b></td><td>${rankingMovement(row.rank,row.previousRank)}</td></tr>`).join('')}</tbody></table></div>${rows.length?'': '<p class="muted">No teams match your search.</p>'}`;
+    const title=isNational?"Top 100 nationally ranked teams":` ${selectedState} state team rankings`;
+    $("nationalRankingContent").innerHTML=`<div class="muted">${title} · Team performance is the average of the five fastest recorded 5K times this season.</div><div class="ranking-scroll"><table class="ranking-table"><thead><tr><th>${isNational?"National Rank":"State Rank"}</th><th>School</th><th>State</th><th>Top-5 Avg.</th><th>Movement</th></tr></thead><tbody>${rows.map(row=>`<tr class="rank-click ${row.rank<=10?'rank-top':''}" onclick="openNationalTeam('${row.id}',${index})"><td class="rank-number">${row.rank}</td><td>${esc(row.name)}</td><td>${esc(row.state)}</td><td><b>${fmt5k(row.avgTime/60)}</b></td><td>${rankingMovement(row.rank,row.previousRank)}</td></tr>`).join('')}</tbody></table></div>${rows.length?'': '<p class="muted">No teams match this state/search.</p>'}`;
   }else{
-    const ids=getSnapshotIndividualIds(snapshot);
-    const previousRanks=new Map(getSnapshotIndividualIds(previous).map((id,i)=>[id,i+1]));
-    let rows=ids.map((id,i)=>{
-      const row=getSnapshotIndividualRow(id,snapshot);
-      return row?{...row,rank:i+1,previousRank:previousRanks.get(id)||null}:null;
-    }).filter(Boolean);
+    const currentRows=getSnapshotIndividualRows(snapshot).filter(row=>selectedState==="all"||row.state===selectedState);
+    const previousRows=getSnapshotIndividualRows(previous).filter(row=>selectedState==="all"||row.state===selectedState);
+    const previousRanks=new Map(previousRows.map((row,i)=>[row.id,i+1]));
+    let rows=currentRows.map((row,i)=>({...row,rank:i+1,previousRank:previousRanks.get(row.id)||null}));
+    const isNational=selectedState==="all";
+    if(isNational)rows=rows.slice(0,500);
     if(query)rows=rows.filter(row=>`${row.name} ${row.school} ${row.state}`.toLowerCase().includes(query));
-    if(sort==="state")rows.sort((a,b)=>a.state.localeCompare(b.state)||a.rank-b.rank);
-    else if(sort==="performance")rows.sort((a,b)=>a.time-b.time);
+    if(sort==="performance")rows.sort((a,b)=>a.time-b.time);
     else rows.sort((a,b)=>a.rank-b.rank);
-    $("nationalRankingContent").innerHTML=`<div class="muted">Top 500 nationally ranked individuals · Rankings are based on individual projected 5K performance, independently of team rankings.</div><div class="ranking-scroll"><table class="ranking-table"><thead><tr><th>Rank</th><th>Athlete</th><th>School</th><th>State</th><th>Grade</th><th>Projected 5K</th><th>Movement</th></tr></thead><tbody>${rows.map(row=>`<tr class="rank-click ${row.rank<=10?'rank-top':''}" onclick="openNationalAthlete('${row.id}',${index})"><td class="rank-number">${row.rank}</td><td>${esc(row.name)}</td><td>${esc(row.school)}</td><td>${esc(row.state)}</td><td>${row.grade}</td><td><b>${fmt5k(row.time/60)}</b></td><td>${rankingMovement(row.rank,row.previousRank)}</td></tr>`).join('')}</tbody></table></div>${rows.length?'': '<p class="muted">No athletes match your search.</p>'}`;
+    const title=isNational?"Top 500 nationally ranked individuals":`${selectedState} state individual rankings`;
+    $("nationalRankingContent").innerHTML=`<div class="muted">${title} · Rankings are based on each athlete's fastest recorded 5K this season, independently of team rankings.</div><div class="ranking-scroll"><table class="ranking-table"><thead><tr><th>${isNational?"National Rank":"State Rank"}</th><th>Athlete</th><th>School</th><th>State</th><th>Grade</th><th>Season Best 5K</th><th>Movement</th></tr></thead><tbody>${rows.map(row=>`<tr class="rank-click ${row.rank<=10?'rank-top':''}" onclick="openNationalAthlete('${row.id}',${index})"><td class="rank-number">${row.rank}</td><td>${esc(row.name)}</td><td>${esc(row.school)}</td><td>${esc(row.state)}</td><td>${row.grade}</td><td><b>${fmt5k(row.time/60)}</b></td><td>${rankingMovement(row.rank,row.previousRank)}</td></tr>`).join('')}</tbody></table></div>${rows.length?'': '<p class="muted">No athletes match this state/search.</p>'}`;
   }
 }
 
 function openNationalAthlete(id,snapshotIndex){
-  const snapshot=g.nationalRankingHistory?.[snapshotIndex];
+  const snapshot=getRankingSnapshots()[snapshotIndex];
   const ids=getSnapshotIndividualIds(snapshot);
   const rank=ids.indexOf(id)+1;
   const row=snapshot?getSnapshotIndividualRow(id,snapshot):null;
   if(!row||rank<=0)return;
-  const previousSnapshot=snapshotIndex>0?g.nationalRankingHistory[snapshotIndex-1]:null;
+  const previousSnapshot=snapshotIndex>0?getRankingSnapshots()[snapshotIndex-1]:null;
   const previousRank=getSnapshotIndividualIds(previousSnapshot).indexOf(id)+1;
   if(String(id).startsWith("P:")){
     const active=g.roster.find(a=>a.id===String(id).slice(2));
@@ -1106,7 +1186,7 @@ function openNationalAthlete(id,snapshotIndex){
   }
   selectedAthlete={
     id,name:row.name,grade:row.grade,school:row.school,state:row.state,
-    nationalOnly:true,nationalRank:rank,previousNationalRank:previousRank>0?previousRank:null,projectedTime:row.time/60,
+    nationalOnly:true,nationalRank:rank,previousNationalRank:previousRank>0?previousRank:null,actualTime:row.time/60,
     fitness:null,speed:null,talent:null,experience:0,potential:null,
     consistency:null,pr:row.time/60,results:[]
   };
@@ -1115,22 +1195,20 @@ function openNationalAthlete(id,snapshotIndex){
 }
 
 function openNationalTeam(id,snapshotIndex){
-  const snapshot=g.nationalRankingHistory?.[snapshotIndex];
+  const snapshot=getRankingSnapshots()[snapshotIndex];
   const ids=getSnapshotTeamIds(snapshot);
   const rank=ids.indexOf(id)+1;
   const row=snapshot?getSnapshotTeamRow(id,snapshot):null;
   if(!row||rank<=0)return;
-  const team=getNationalTeamData(id,snapshot);
   let topFiveHtml='';
   if(id==="PLAYER"){
     const top=snapshot.playerTeamRunners||[];
     topFiveHtml=top.map(a=>`<div class="res-row"><span>${esc(a.name)}</span><b>${fmt5k(a.time/60)}</b></div>`).join('');
   }else{
-    const source=g.nationalDatabase.teams.find(t=>t.id===id);
-    const top=(source?.athletes||[]).map(a=>({name:a.name,time:source.baseTime+a.offset+(snapshot.offset||0)})).sort((a,b)=>a.time-b.time).slice(0,5);
+    const top=snapshot.teamTopFives?.[id]||[];
     topFiveHtml=top.map(a=>`<div class="res-row"><span>${esc(a.name)}</span><b>${fmt5k(a.time/60)}</b></div>`).join('');
   }
-  $('nationalTeamProfile').innerHTML=`<div class="profile-grid"><div class="profile-stat"><small>National Team Rank</small><b class="rank-big">#${rank}</b></div><div class="profile-stat"><small>Top-Five Average</small><b>${fmt5k(row.avgTime/60)}</b></div></div><div class="notice"><b>${esc(row.name)}</b><br>${esc(row.state)}</div><h3>Projected Top Five</h3>${topFiveHtml}`;
+  $('nationalTeamProfile').innerHTML=`<div class="profile-grid"><div class="profile-stat"><small>National Team Rank</small><b class="rank-big">#${rank}</b></div><div class="profile-stat"><small>Top-Five Average</small><b>${fmt5k(row.avgTime/60)}</b></div></div><div class="notice"><b>${esc(row.name)}</b><br>${esc(row.state)}</div><h3>Top Five Season Bests</h3>${topFiveHtml}`;
   $('nationalTeamModal').classList.remove('hidden');
 }
 
@@ -1227,6 +1305,8 @@ function start() {
   g.nationalDatabase=createNationalDatabase();
   buildNationalLookups();
   g.nationalRankingHistory=[];
+  g.currentNationalRanking=null;
+  g.nationalRankingHistoryVersion=2;
   g.nationalArchive={};
   g.schedule=createSchedule();
 
@@ -1511,12 +1591,12 @@ function renderAthleteProfile() {
     $('athleteProfile').innerHTML=`
       <div class="profile-grid">
         <div class="profile-stat"><small>Individual National Rank</small><b class="rank-big">#${a.nationalRank}</b><small>Previous: ${a.previousNationalRank?`#${a.previousNationalRank}`:"New"}</small>${rankingMovement(a.nationalRank,a.previousNationalRank)}</div>
-        <div class="profile-stat"><small>Projected 5K</small><b>${fmt5k(a.projectedTime)}</b></div>
+        <div class="profile-stat"><small>Season Best 5K</small><b>${fmt5k(a.actualTime)}</b></div>
         <div class="profile-stat"><small>Grade</small><b>${a.grade}</b></div>
         <div class="profile-stat"><small>State</small><b>${esc(a.state)}</b></div>
       </div>
       <div class="notice"><b>${esc(a.name)}</b><br>${esc(a.school)}</div>
-      <p class="muted">Individual ranking is determined by this athlete's projected 5K performance. Team ranking is not used in this profile.</p>
+      <p class="muted">Individual ranking is determined by this athlete's fastest recorded 5K this season. Team ranking is not used in this profile.</p>
     `;
     return;
   }
@@ -1524,7 +1604,7 @@ function renderAthleteProfile() {
   const history=a.results||[];
   const individualRank=getCurrentIndividualRank(a.id);
   const previousIndividualRank=individualRank?getPreviousIndividualRank(a.id):null;
-  const projected5k=athleteProjectedSeconds(a)/60;
+  const seasonBestSeconds=athleteActualSeasonBestSeconds(a);
 
   $('athleteProfile').innerHTML=`
     <label>Athlete Name</label>
@@ -1534,7 +1614,7 @@ function renderAthleteProfile() {
     <div class="profile-grid" style="margin-top:14px">
       <div class="profile-stat"><small>Overall Rating</small><b>${rate(a)}</b></div>
       ${individualRank?`<div class="profile-stat"><small>Individual National Rank</small><b>#${individualRank}</b><small>Previous: ${previousIndividualRank?`#${previousIndividualRank}`:"New"}</small>${rankingMovement(individualRank,previousIndividualRank)}</div>`:""}
-      <div class="profile-stat"><small>Projected 5K</small><b>${fmt5k(projected5k)}</b></div>
+      ${seasonBestSeconds!==null?`<div class="profile-stat"><small>Season Best 5K</small><b>${fmt5k(seasonBestSeconds/60)}</b></div>`:""}
       <div class="profile-stat"><small>Grade</small><b>${a.grade}</b></div>
       <div class="profile-stat"><small>Talent</small><b>${a.talent}</b></div>
       <div class="profile-stat"><small>Speed</small><b>${a.speed}</b></div>
@@ -2031,9 +2111,28 @@ function viewMeet(index) {
     </div>`;
 }
 
-function finishSeason() {
-  if(g.hist.some(h=>h.season===g.season))return;
+function finalizeNationalSeasonRankings(){
+  ensureNationalData();
+  const snapshot=g.currentNationalRanking?.season===g.season
+    ?g.currentNationalRanking
+    :(g.nationalRankingHistory||[]).find(item=>item.season===g.season);
+  if(!snapshot)return;
+  snapshot.final=true;
+  const existingIndex=g.nationalRankingHistory.findIndex(item=>item.season===g.season);
+  if(existingIndex>=0)g.nationalRankingHistory[existingIndex]=snapshot;
+  else g.nationalRankingHistory.push(snapshot);
+  g.nationalRankingHistory.sort((a,b)=>a.season-b.season);
+  g.currentNationalRanking=null;
+}
 
+function finishSeason() {
+  if(g.hist.some(h=>h.season===g.season)){
+    finalizeNationalSeasonRankings();
+    saveCurrentGame();
+    return;
+  }
+
+  finalizeNationalSeasonRankings();
   g.hist.unshift({
     season:g.season,
     w:g.w,
@@ -2083,6 +2182,7 @@ function nextSeason() {
   g.roster.push(...freshmen);
 
   g.season++;
+  g.currentNationalRanking=null;
   g.w=0;
   g.l=0;
   g.idx=0;
