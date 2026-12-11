@@ -520,8 +520,8 @@ function getNxrRegion(state) {
 
 const difficultySettings = {
   easy:{start:1.12,gain:1.2,injuryMultiplier:.85,description:"Easy: Higher starting ratings, faster development, and fewer injuries."},
-  medium:{start:1,gain:1,injuryMultiplier:1,description:"Medium: Balanced starting ratings and in-season development, with no offseason development."},
-  hard:{start:.87,gain:1.2,injuryMultiplier:1.2,description:"Hard: Lower starting ratings, stronger national competition, higher injury risk, and no offseason development. Training is your main path to improvement."}
+  medium:{start:1,gain:.85,injuryMultiplier:1,description:"Medium: Balanced starting ratings, slower athlete development, and no offseason development."},
+  hard:{start:.87,gain:.70,injuryMultiplier:1.2,description:"Hard: Lower starting ratings, slower athlete development, stronger national competition, higher injury risk, and no offseason development."}
 };
 
 /* ---------------- COURSE DIFFICULTY SYSTEM ---------------- */
@@ -845,7 +845,10 @@ function createNationalDatabase(){
       const seed=Math.random();
       // A fixed, save-specific national strength distribution creates a realistic
       // spread of programs without assigning performance times by rank position.
-      const quality=83+10*seed*seed+4*Math.pow(seed,100);
+      // National elite programs are calibrated around a realistic NXN field:
+      // the strongest teams should average roughly 14:50 for their top five
+      // season-best 5Ks, with a meaningful performance spread through the field.
+      const quality=78+10*seed*seed+4*Math.pow(seed,100);
       const baseTime=ratingToMinutes(quality)*60+rand(-1.2,1.2);
       const spread=nationalSpreadSeconds(quality)/1.8;
       const offsets=[-1.8,0,.3,.6,.9,2,2.5,3,3.5,4];
@@ -871,7 +874,38 @@ function createNationalDatabase(){
       teams.push(team);
     }
   });
-  return {teams};
+  return {teams,balanceVersion:2};
+}
+
+function rebalanceSavedNationalDatabase(){
+  const database=g.nationalDatabase;
+  if(!database||!Array.isArray(database.teams)||database.balanceVersion>=2)return;
+
+  // Existing saves retain their generated national database. Shift those
+  // synthetic programs to the same calibrated scale used by new saves.
+  const shiftSeconds=33.5;
+  database.teams.forEach(team=>{
+    if(Number.isFinite(team.quality))team.quality=Math.max(70,team.quality-5.1);
+    if(Number.isFinite(team.baseTime))team.baseTime+=shiftSeconds;
+    (team.athletes||[]).forEach(athlete=>{
+      if(Number(athlete.seasonBestSeason)===Number(g.season)&&Number.isFinite(athlete.seasonBest)){
+        athlete.seasonBest+=shiftSeconds;
+      }
+    });
+  });
+
+  // Keep the active-season rankings consistent with the migrated database.
+  const snapshot=g.currentNationalRanking;
+  if(snapshot&&Number(snapshot.season)===Number(g.season)){
+    (snapshot.teamRows||[]).forEach(row=>{if(!row.isPlayer&&Number.isFinite(row.avgTime))row.avgTime+=shiftSeconds;});
+    (snapshot.individualRows||[]).forEach(row=>{if(!row.isPlayer&&Number.isFinite(row.time))row.time+=shiftSeconds;});
+    (snapshot.allTeamRows||[]).forEach(row=>{if(Array.isArray(row)&&Number.isFinite(row[1]))row[1]+=shiftSeconds;});
+    (snapshot.allIndividualRows||[]).forEach(row=>{if(Array.isArray(row)&&Number.isFinite(row[1]))row[1]+=shiftSeconds;});
+    Object.values(snapshot.teamTopFives||{}).forEach(runners=>{
+      runners.forEach(r=>{if(Number.isFinite(r.time))r.time+=shiftSeconds;});
+    });
+  }
+  database.balanceVersion=2;
 }
 
 function buildNationalLookups(){
@@ -887,6 +921,7 @@ function ensureNationalData(){
   if(!g.nationalDatabase||!Array.isArray(g.nationalDatabase.teams)){
     g.nationalDatabase=createNationalDatabase();
   }
+  rebalanceSavedNationalDatabase();
   g.nationalRankingHistory??=[];
   g.nationalArchive??={};
 
@@ -1421,6 +1456,9 @@ function render() {
 function trainingSpec() {
   const mode=$('training').value;
   const d=difficultySettings[g.difficulty].gain;
+  // Slightly reduce weekly fitness and speed gains while preserving the
+  // relative balance between training types and difficulty multipliers.
+  const trainingGainScale=.90;
 
   const specs={
     aerobic:{fitness:1.5,speed:.05,fatigue:2,risk:.006,label:"Aerobic Development"},
@@ -1431,8 +1469,8 @@ function trainingSpec() {
   };
 
   const spec={...specs[mode]};
-  spec.fitness*=d;
-  spec.speed*=d;
+  spec.fitness*=d*trainingGainScale;
+  spec.speed*=d*trainingGainScale;
   return spec;
 }
 
@@ -1659,11 +1697,13 @@ function saveAthleteName() {
 }
 
 function ratingToMinutes(rating) {
+  // Restored the original, pre-boost 5K baseline for each overall rating.
+  // The previous faster-times adjustment was approximately 30 seconds at every rating.
   const anchors=[
-    [45,22],[50,21],[60,19.5],[70,18],[80,16.8],[90,15.6],[100,14.5]
+    [45,22.0],[50,21.0],[60,19.5],[70,18.0],[80,16.8],[90,15.6],[100,14.5]
   ];
 
-  if(rating<=45)return 22+(45-rating)*.12;
+  if(rating<=45)return 22.0+(45-rating)*.12;
   if(rating>=100)return Math.max(13.8,14.5-(rating-100)*.05);
 
   for(let i=0;i<anchors.length-1;i++){
@@ -1673,7 +1713,7 @@ function ratingToMinutes(rating) {
       return t1+(t2-t1)*p;
     }
   }
-  return 20;
+  return 20.5;
 }
 
 /* ---------------- RACE PERFORMANCE MODEL ---------------- */
@@ -1714,11 +1754,11 @@ function makeOpponentTeamRatings(fieldType,count,competitionLevel="Medium Level"
   const ratings=[];
   let bands=[];
   if(fieldType==="state"){
-    // Calibrated for a typical strong state field: roughly 16:10 around 15th
-    // and 16:50 around 50th on a neutral/fast course.
+    // Fallback only when current state ranking data is unavailable.
     bands=[[84,90,count]];
   }else if(fieldType==="nxr"){
-    bands=[[97,99,2],[94,97,4],[91,94,3],[88,91,2],[85,89,3]];
+    // A modest national-level softening applied consistently on every difficulty.
+    bands=[[96,98,2],[93,96,4],[90,93,3],[87,90,2],[84,88,3]];
   }else if(fieldType==="nxn"){
     // Fixed national competition by difficulty. These ratings never react to
     // the player's results, titles, or team strength. Hard is consistently
@@ -1749,6 +1789,38 @@ function makeOpponentTeamRatings(fieldType,count,competitionLevel="Medium Level"
   return shuffleArray(ratings.slice(0,count));
 }
 
+function getStateChampionshipField() {
+  // State championship opponents are selected from the same current-season
+  // performances that produce the state rankings. Each state has 12 generated
+  // programs; their top-five season-best average determines their state rank.
+  return (g.nationalDatabase?.teams||[]).map(team=>{
+    if(team.state!==g.region)return null;
+    const athletes=(team.athletes||[])
+      .filter(a=>Number(a.seasonBestSeason)===Number(g.season)&&Number.isFinite(a.seasonBest))
+      .sort((a,b)=>a.seasonBest-b.seasonBest);
+    if(athletes.length<7)return null;
+    const topFive=athletes.slice(0,5);
+    const average=topFive.reduce((sum,a)=>sum+a.seasonBest,0)/5;
+    return {team,athletes:athletes.slice(0,7),average};
+  }).filter(Boolean).sort((a,b)=>a.average-b.average);
+}
+
+function simulateStateChampionshipRivals(stateTeam,courseDifficulty=3) {
+  return stateTeam.athletes.map(a=>{
+    // The leaderboard's season-best performances anchor state-meet ability;
+    // small race-day variation allows movement without ignoring state rank.
+    const time=Number((a.seasonBest/60)*coursePerformanceFactor(courseDifficulty)*(1+rand(-.006,.006))).toFixed(3);
+    return {
+      name:a.name,
+      team:`${stateTeam.team.name} · ${stateTeam.team.state}`,
+      isUs:false,
+      time,
+      splits:makeSplits(time),
+      grade:a.grade
+    };
+  });
+}
+
 function simulateRivals(base,count=7,isState=false,courseDifficulty=3) {
   const runners=[];
   for(let i=0;i<count;i++){
@@ -1764,6 +1836,40 @@ function simulateRivals(base,count=7,isState=false,courseDifficulty=3) {
     });
   }
   return runners;
+}
+
+// NXN opponents are drawn from the same national team database used by the
+// rankings screen. This keeps the championship field aligned with the teams
+// that have actually posted the strongest season-best performances.
+function getNationalNxnField() {
+  return (g.nationalDatabase?.teams||[]).map(team=>{
+    const athletes=(team.athletes||[])
+      .filter(a=>Number(a.seasonBestSeason)===Number(g.season)&&Number.isFinite(a.seasonBest))
+      .sort((a,b)=>a.seasonBest-b.seasonBest);
+    if(athletes.length<7)return null;
+    const topFive=athletes.slice(0,5);
+    const average=topFive.reduce((sum,a)=>sum+a.seasonBest,0)/5;
+    return {team,athletes:athletes.slice(0,7),average};
+  }).filter(Boolean)
+    .sort((a,b)=>a.average-b.average)
+    .slice(0,22);
+}
+
+function simulateNationalNxnRivals(nationalTeam,courseDifficulty=5) {
+  return nationalTeam.athletes.map(a=>{
+    // Season-best 5K performances anchor each athlete's championship ability.
+    // National opponents use the same course adjustment as the player team;
+    // only small race-day variation separates championship results from PRs.
+    const time=Number((a.seasonBest/60)*coursePerformanceFactor(courseDifficulty)*(1+rand(-.008,.008))).toFixed(3);
+    return {
+      name:a.name,
+      team:`${nationalTeam.team.name} · ${nationalTeam.team.state}`,
+      isUs:false,
+      time,
+      splits:makeSplits(time),
+      grade:a.grade
+    };
+  });
 }
 
 function recordBookRace(runner) {
@@ -1948,15 +2054,27 @@ function race() {
   });
 
   const teamScoring=ourRunners.length>=5;
-  const opponentCount=isNxn?18:isCaliforniaCif?12:isNxr?14:isState?10:isRegional?7:isConference?4:
+  const nxnField=isNxn?getNationalNxnField():[];
+  const stateField=isState?getStateChampionshipField():[];
+  const opponentCount=isNxn?(nxnField.length||22):isState?(stateField.length||12):isNxr?14:isRegional?7:isConference?4:
     competitionLevel==="Extreme Level"?13:competitionLevel==="High Level"?10:competitionLevel==="Medium Level"?7:4;
   const fieldType=isNxn?"nxn":isCaliforniaCif?"cif":isState?"state":isNxr?"nxr":isRegional?"regional":isConference?"conference":"regular";
-  const opponentRatings=makeOpponentTeamRatings(fieldType,opponentCount,competitionLevel,g.difficulty);
+  const opponentRatings=isNxn&&!nxnField.length?makeOpponentTeamRatings(fieldType,opponentCount,competitionLevel,g.difficulty):
+    (isNxn?[]:makeOpponentTeamRatings(fieldType,opponentCount,competitionLevel,g.difficulty));
   const teams=[];
   const allRunners=[...ourRunners];
   for(let i=0;i<opponentCount;i++){
-    const name=`${pick(rivalA)} ${pick(rivalB)}`;
-    const rivals=simulateRivals(opponentRatings[i],7,isState,courseDifficulty);
+    let name,rivals;
+    if(isNxn&&nxnField.length){
+      name=`${nxnField[i].team.name} · ${nxnField[i].team.state}`;
+      rivals=simulateNationalNxnRivals(nxnField[i],courseDifficulty);
+    }else if(isState&&stateField.length){
+      name=`${stateField[i].team.name} · ${stateField[i].team.state}`;
+      rivals=simulateStateChampionshipRivals(stateField[i],courseDifficulty);
+    }else{
+      name=`${pick(rivalA)} ${pick(rivalB)}`;
+      rivals=simulateRivals(opponentRatings[i],7,isState,courseDifficulty);
+    }
     rivals.forEach(r=>{r.team=name;allRunners.push(r);});
     teams.push({name,runners:rivals});
   }
