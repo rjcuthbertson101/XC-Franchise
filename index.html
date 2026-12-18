@@ -112,10 +112,18 @@ input[type=color]{padding:4px;height:44px;cursor:pointer}
 .mascot-mark{display:block;width:68px;height:68px;background:var(--mark-color);-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;-webkit-mask-size:contain;mask-size:contain}
 .letter-option svg text{fill:var(--s);stroke:none}
 .crest img{display:block;object-fit:contain;border-radius:8px}
-.progress-chart{position:relative;height:190px;margin:12px 0 6px;border-bottom:1px solid var(--line-strong);border-left:1px solid var(--line-strong);background:linear-gradient(var(--line) 1px,transparent 1px);background-size:100% 25%;}
-.progress-chart svg{width:100%;height:100%;overflow:visible}
-.progress-point{cursor:pointer;fill:var(--s);stroke:var(--p);stroke-width:2}
-.progress-labels{display:grid;color:var(--muted);font-size:12px;text-align:center;font-variant-numeric:tabular-nums}
+.progress-chart{position:relative;width:100%;margin:48px 0 0;height:clamp(140px,26vw,210px);border-bottom:1px solid var(--line-strong);background:linear-gradient(var(--line) 1px,transparent 1px);background-size:100% 25%;color:var(--p)}
+.progress-chart svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.progress-point{position:absolute;transform:translate(-50%,-50%);width:36px;height:36px;padding:0;border:0;background:transparent;display:grid;place-items:center;cursor:pointer;z-index:2}
+.progress-point i{display:block;width:12px;height:12px;border:2.5px solid var(--p);border-radius:50%;background:var(--card);transition:transform .2s ease,box-shadow .2s ease}
+.progress-point:active{transform:translate(-50%,-50%)}
+.progress-point:hover i,.progress-point:focus-visible i{transform:scale(1.2)}
+.progress-point[aria-pressed=true] i{transform:scale(1.5);box-shadow:0 0 0 3px color-mix(in srgb,var(--p) 22%,transparent)}
+.progress-labels{position:relative;height:25px;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.progress-labels span{position:absolute;transform:translateX(-50%);white-space:nowrap;top:5px}
+.progress-tip{position:absolute;transform:translate(-50%,-100%);pointer-events:none;z-index:3;background:var(--card);color:var(--text);border:1px solid var(--line-strong);border-radius:7px;padding:4px 8px;text-align:center;white-space:nowrap;font-size:12px;box-shadow:0 2px 8px #0002}
+.progress-tip b{display:block;font-size:14px}
+.progress-tip:empty{display:none}
 .record-chart-actions{margin-top:8px}
 
 /* Tags */
@@ -170,7 +178,7 @@ input[type=color]{padding:4px;height:44px;cursor:pointer}
 .next-meet h2{font-size:34px;margin:2px 0 6px}
 .hero-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:16px}
 .hero-actions button{padding:12px 20px;font-size:15px}
-.next-meet button.accent:disabled{opacity:1;background:transparent;color:inherit;border-color:currentColor}
+.next-meet button.accent:disabled{opacity:.8;background:#727b88;color:#f4f5f7;border-color:#727b88;cursor:not-allowed}
 .weeks{display:inline-flex;align-items:center;gap:10px;font-size:14px;font-weight:600}
 .pips{display:inline-flex;gap:4px}
 .pips i{width:9px;height:18px;border-radius:2px;border:1.5px solid var(--s)}
@@ -216,6 +224,10 @@ input[type=color]{padding:4px;height:44px;cursor:pointer}
 .meet.selectable:hover{background:var(--raised);transform:translateX(2px)}
 .meet.selected{box-shadow:inset 3px 0 var(--ink-p)}
 .meet-panel-refresh{animation:meetPanelIn .28s ease both}
+.meet-ghost{position:absolute!important;inset:0;z-index:5!important;background:var(--p);padding:22px 22px 84px;pointer-events:none;overflow:hidden}
+.meet-content.enter,.next-meet>.profile-line.enter{animation:meetContentIn .22s ease both}
+@keyframes meetContentIn{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.meet-content.enter,.next-meet>.profile-line.enter{animation:none}.progress-point i{transition:none}}
 @keyframes meetPanelIn{from{opacity:.35;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 .meet-number{font:600 18px/1 var(--display);color:var(--muted);width:20px;text-align:center;flex:none}
 .meet.current .meet-number{color:var(--ink-p)}
@@ -998,11 +1010,11 @@ const WORLD={
   floorStart:905,      // ability compresses beyond this point
   floorDepth:25,
   floorSlope:.06,
-  phenomRate:.0006     // chance a freshman is a once-in-a-class talent
+  phenomRate:.0013     // chance a freshman is a once-in-a-class talent
 };
 
 // Seconds still to be gained before senior year, by grade.
-const GRADE_GAP={9:75,10:38,11:15,12:0};
+const GRADE_GAP={9:100,10:55,11:20,12:0};
 const EARLY_SEASON_GAP=13;
 
 const strongStates={Colorado:-8,Utah:-8,Arizona:-4,"New Mexico":-4,Nevada:-2,Texas:-6,Oklahoma:-3,Illinois:-4,Indiana:-5,Ohio:-3,Michigan:-3,Missouri:-3,
@@ -1044,9 +1056,9 @@ function makeProgramName(used) {
 /* ---- Athletes ---- */
 
 function makeNationalAthlete(db,team,grade,cohort=0,identity=null) {
-  const growth=clamp(gauss(1,.28),.35,1.8);
+  const growth=clamp(gauss(1,.20),.60,1.65);
   let seniorAbility=WORLD.center+team.prog+cohort+gauss(0,WORLD.athleteSd);
-  if(Math.random()<WORLD.phenomRate)seniorAbility=rand(755,812);
+  if(Math.random()<(grade===9?WORLD.phenomRate:.0006))seniorAbility=rand(755,812);
   const a={
     id:identity?.id||`N${db.nextId++}`,
     name:identity?.name||`${pick(first)} ${pick(last)}`,
@@ -1146,6 +1158,10 @@ function advanceNationalOffseason() {
     else if(event<.05)shock+=rand(10,20);    // a program falls apart
     team.prog=team.base+(team.prog-team.base)*WORLD.carry+shock;
 
+    team.athletes.filter(a=>a.grade>=12).forEach(a=>{
+      const saved=g.opponentProfiles?.[a.id];
+      if(saved)Object.assign(saved,{inactive:true,grade:a.grade,rank:a.rank??saved.rank,pr:a.pr,sb:a.sb});
+    });
     team.athletes=team.athletes.filter(a=>a.grade<12);
     team.athletes.forEach(a=>{
       const gain=GRADE_GAP[a.grade]-GRADE_GAP[a.grade+1];
@@ -1493,6 +1509,18 @@ function advanceNationalWeek(meet,meetIndex,played=null,playerRace=null) {
   g.lastRankedMeet=meet.name;
   const before=g.natTeam?.rank;
   computeRankings(true);
+  // Keep the actual opponents seen in the user's meets, including their IDs
+  // and results, so their profiles survive graduation and save/load.
+  (played||[]).filter(r=>r.natId).forEach(r=>{
+    const found=athleteIndex.get(r.natId);
+    if(!found)return;
+    const a=found.athlete,profiles=(g.opponentProfiles??={});
+    const saved=profiles[a.id]??={id:a.id,results:[]};
+    Object.assign(saved,{name:a.name,school:found.team.name,state:found.team.state,teamId:found.team.id,
+      grade:a.grade,rank:a.rank,pr:a.pr,sb:a.sb,ability:a.ability,season:g.season,inactive:false});
+    if(!saved.results.some(x=>x.year===g.season&&x.meet===meet.name))
+      saved.results.push({year:g.season,meet:meet.name,time:r.time,place:r.place});
+  });
   if(stage==="nxr")selectNxnField(playerRace);
   const now=g.natTeam?.rank;
   for(const mark of [1,5,10,25,50,100]){
@@ -1717,17 +1745,17 @@ function migrateOldArchives(oldTeams) {
 function packMeet(meet) {
   const {details,...rest}=meet;
   if(!details||details.v===2)return meet;
-  const row=r=>[r.name.replace(/\|/g,"/"),r.isUs?"":r.team,r.grade,r.time,Math.round(r.splits.mile1*1000)/1000,Math.round(r.splits.mile2*1000)/1000,r.place,r.isPr?1:0].join("|");
+  const row=r=>[r.name.replace(/\|/g,"/"),r.isUs?"":r.team,r.grade,r.time,Math.round(r.splits.mile1*1000)/1000,Math.round(r.splits.mile2*1000)/1000,r.place,r.isPr?1:0,r.natId||"",r.athleteId||""].join("|");
   return {...rest,details:{v:2,courseDifficulty:details.courseDifficulty,teamRank:details.teamRank,teamScoring:details.teamScoring,
-    standings:details.standings.map(s=>[s.name,s.score,s.nationalRank||0].join("|")),
+    standings:details.standings.map(s=>[s.name,s.score,s.nationalRank||0,s.id||""].join("|")),
     runners:details.allRunners.filter(r=>r.isUs||r.place<=10).map(row)}};
 }
 function readMeet(details,playerSchool=g.school) {
   if(details?.v!==2)return details;
   return {...details,
-    standings:details.standings.map(text=>{const [name,score,rank]=text.split("|");return {name,score:+score,nationalRank:+rank||null,isUs:name===playerSchool};}),
-    allRunners:details.runners.map(text=>{const [name,team,grade,time,mile1,mile2,place,pr]=text.split("|");
-      return {name,team:team||playerSchool,isUs:!team,grade:+grade,time:+time,splits:{mile1:+mile1,mile2:+mile2},place:+place,isPr:pr==="1"};})};
+    standings:details.standings.map(text=>{const [name,score,rank,id]=text.split("|");return {name,id:id||null,score:+score,nationalRank:+rank||null,isUs:name===playerSchool};}),
+    allRunners:details.runners.map(text=>{const [name,team,grade,time,mile1,mile2,place,pr,natId,athleteId]=text.split("|");
+      return {name,team:team||playerSchool,natId:natId||null,athleteId:athleteId||null,isUs:!team,grade:+grade,time:+time,splits:{mile1:+mile1,mile2:+mile2},place:+place,isPr:pr==="1"};})};
 }
 
 function serializeGame() {
@@ -1929,7 +1957,7 @@ function getAthleteSeasonBests(athlete) {
   const bests={};
 
   results.forEach(result=>{
-    if(!result||!Number.isFinite(Number(result.time)))return;
+    if(!result||!Number.isFinite(Number(result.time))||Number(result.time)<=0||!Number.isFinite(Number(result.year))||Number(result.year)<=0)return;
 
     const year=result.year??"Unknown";
 
@@ -2032,7 +2060,7 @@ function recordBookRace(runner) {
   if(runner.place===1)g.recordBook.careerWins[a.id].wins++;
 
   if(!g.recordBook.schoolRecord||runner.time<g.recordBook.schoolRecord.time){
-    g.recordBook.schoolRecord={name:a.name,time:runner.time,year:g.season};
+    g.recordBook.schoolRecord={id:a.id,name:a.name,time:runner.time,year:g.season};
   }
 }
 
@@ -2062,14 +2090,22 @@ function makeOpponentTeamRatings(fieldType,count,competitionLevel="Medium Level"
 }
 
 function makeLocalOpponents(fieldType,count,competitionLevel,courseDifficulty) {
-  const used=new Set([g.school]);
+  const available=[...g.nationalDatabase.teams];
+  const progress=seasonProgress(g.idx);
   return makeOpponentTeamRatings(fieldType,count,competitionLevel).map(rating=>{
-    let name;
-    do{name=`${pick(rivalA)} ${pick(rivalB)}`;}while(used.has(name));
-    used.add(name);
-    const runners=simulateRivals(rating,7,false,courseDifficulty);
-    runners.forEach(r=>{r.team=name;});
-    return {name,runners};
+    const target=ratingToMinutes(rating)*60;
+    const strength=t=>{
+      const five=t.athletes.map(a=>currentAbility(a,progress)).sort((a,b)=>a-b).slice(0,5);
+      return five.reduce((s,x)=>s+x,0)/five.length;
+    };
+    let best=-1,distance=Infinity;
+    available.forEach((t,i)=>{
+      const d=Math.abs(strength(t)-target)+(t.state===g.region?0:12);
+      if(d<distance){distance=d;best=i;}
+    });
+    const team=available.splice(best,1)[0];
+    const runners=raceNationalField({teams:[team],individuals:[]},progress,courseDifficulty);
+    return {name:teamLabel(team),team,runners};
   });
 }
 
@@ -2093,6 +2129,7 @@ function selectMeetEntrants(healthy,meetType,stateIndividuals=[],nxnIndividuals=
 }
 
 function moveToNextMeet() {
+  selectedOverviewMeetIndex=null;
   g.idx++;skipCompletedMeets();
   if(g.idx<g.schedule.length)g.weeksLeft=2;else finishSeason();
 }
@@ -2193,6 +2230,7 @@ function race() {
     const local=makeLocalOpponents(isRegional?"regional":isConference?"conference":"regular",opponentCount,competitionLevel,courseDifficulty);
     allRunners=[...ourRunners,...local.flatMap(t=>t.runners)];
     teamNames=local.map(t=>t.name);
+    local.forEach(t=>opponentTeams.set(t.name,t.team));
   }
   if(teamScoring)teamNames.unshift(g.school);
 
@@ -2233,7 +2271,7 @@ function race() {
       g.champ=true;g.titles++;g.recordBook.teamStateChampions.push(g.season);result="STATE CHAMPIONS";
     }
     const individual=allRunners[0];
-    if(individual?.isUs)g.recordBook.individualStateChampions.push({name:individual.name,year:g.season});
+      if(individual?.isUs)g.recordBook.individualStateChampions.push({id:individual.athleteId,name:individual.name,year:g.season});
     topOur.filter(r=>r.place<=15).forEach(r=>addHonor(athleteById(r.athleteId),r.place===1?"State champion":`All-State · ${ordinal(r.place)} at State`));
     log(teamScoring?`State championship finish: ${ordinal(rank)}.`:`State championship: ${ourRunners.length} individual qualifier(s) competed; no team score or team record was recorded.`);
   }
@@ -2241,7 +2279,7 @@ function race() {
   if(isNxn){
     g.nxnFinish=rank;
     if(won){g.nationalTitles++;g.recordBook.nationalTeamChampions.push(g.season);result="NIKE CROSS NATIONAL CHAMPIONS";}
-    if(allRunners[0]?.isUs)g.recordBook.nationalIndividualChampions.push({name:allRunners[0].name,year:g.season});
+    if(allRunners[0]?.isUs)g.recordBook.nationalIndividualChampions.push({id:allRunners[0].athleteId,name:allRunners[0].name,year:g.season});
     if(!teamScoring)result=`NXN individual finish · ${ourRunners.length} runner${ourRunners.length===1?"":"s"}`;
     topOur.filter(r=>r.place<=21).forEach(r=>addHonor(athleteById(r.athleteId),r.place===1?"NXN national champion":`All-American · ${ordinal(r.place)} at NXN`));
     closeNxn(meet,standings,allRunners);
@@ -2288,8 +2326,7 @@ function resolveNxnQualification(meet,rank) {
 function skipCompletedMeets() {
   while(
     g.idx<g.schedule.length &&
-    g.schedule[g.idx].done &&
-    !g.schedule[g.idx].details
+    (g.schedule[g.idx].done||g.schedule[g.idx].canceled||g.schedule[g.idx].cancelled)
   ){
     g.idx++;
   }
@@ -2389,6 +2426,7 @@ function nextSeason() {
   g.lastAtLargeChance=null;
   g.lastAtLargeResult="";
   g.schedule=createSchedule();
+  selectedOverviewMeetIndex=null;
   resultsIndex=null;
   computeRankings(true);
 
@@ -2642,6 +2680,7 @@ function saveCurrentGame() {
 /* ---------------- GAME SETUP ---------------- */
 
 function start() {
+  selectedOverviewMeetIndex=null;
   const school=$('school').value.trim();
   if(!school){
     alert("Enter a high school name.");
@@ -2742,7 +2781,8 @@ function render() {
 }
 
 function renderNextMeet() {
-  const done=g.idx>=g.schedule.length,next=g.schedule[g.idx],canTrain=!done&&g.weeksLeft>0;
+  const nextIndex=g.schedule.findIndex((m,i)=>i>=g.idx&&!m.done&&!m.canceled&&!m.cancelled);
+  const done=nextIndex<0,next=g.schedule[nextIndex],canTrain=!done&&g.weeksLeft>0;
   $('trainBtn').disabled=!canTrain;
   $('recBtn').disabled=!canTrain;
   $('next').disabled=!done;
@@ -2759,21 +2799,22 @@ function renderNextMeet() {
     :`Race week: ${next.name}. Training is finished.`;
   const total=Math.max(g.idx===0?8:2,g.weeksLeft);
   const pips=Array.from({length:total},(_,i)=>`<i class="${i<total-g.weeksLeft?"on":""}"></i>`).join('');
-  const selectedIndex=Number.isInteger(selectedOverviewMeetIndex)&&g.schedule[selectedOverviewMeetIndex]?selectedOverviewMeetIndex:g.idx;
+  const selectedIndex=Number.isInteger(selectedOverviewMeetIndex)&&g.schedule[selectedOverviewMeetIndex]?selectedOverviewMeetIndex:nextIndex;
   const selected=g.schedule[selectedIndex];
   const panel=$('nextMeet');panel.classList.remove('meet-panel-refresh');
-  panel.innerHTML=`
+  panel.innerHTML=`<div class="meet-content">
     <p class="eyebrow">${selectedIndex===g.idx?(g.weeksLeft?"Up next":"Race week"):"Selected meet"} · Meet ${selectedIndex+1} of ${g.schedule.length}${selected.done?` · ${esc(selected.result)}`:""}</p>
     <h2>${esc(selected.name)}</h2>
     <p>${levelWord(selected.competitionLevel)} competition · ${courseDifficultyText(selected.courseDifficulty)}, ${courseDescription(selected.courseDifficulty).toLowerCase()}${selected.type?` · ${esc(selected.type)}`:""}</p>
-    <p class="fine">${selected.date?`Date: ${esc(selected.date)}`:"Date not recorded"} · ${selected.location?`Location: ${esc(selected.location)}`:"Location not recorded"}</p>
+    ${[selected.date?`Date: ${esc(selected.date)}`:"",selected.location?`Location: ${esc(selected.location)}`:""].filter(Boolean).length?`<p class="fine">${[selected.date?`Date: ${esc(selected.date)}`:"",selected.location?`Location: ${esc(selected.location)}`:""].filter(Boolean).join(" · ")}</p>`:""}
     ${selected.outcome?`<p>${esc(selected.outcome)}</p>`:""}
     <div class="hero-actions">
       <button class="accent" id="race" onclick="race()" ${g.weeksLeft>0?"disabled":""}>Race next meet</button>
       <span class="weeks"><span class="pips">${pips}</span>${g.weeksLeft?`${g.weeksLeft} training week${g.weeksLeft===1?"":"s"} left`:"Ready to race"}</span>
-    </div>
+    </div></div>
     ${courseProfile(selected,64)}`;
-  void panel.offsetWidth;panel.classList.add('meet-panel-refresh');
+  panel.querySelector(".meet-content")?.classList.add("enter");
+  panel.querySelector(".profile-line")?.classList.add("enter");
 }
 
 function renderPathway() {
@@ -2798,7 +2839,7 @@ function renderPathway() {
 function scheduleRow(m,i,overview=false) {
   const current=i===g.idx;
   const status=m.done?esc(m.result):current?(g.weeksLeft?"Up next":"Ready to race"):"Scheduled";
-  const selected=overview&&selectedOverviewMeetIndex===i;
+  const selected=overview&&(selectedOverviewMeetIndex??g.schedule.findIndex((x,j)=>j>=g.idx&&!x.done&&!x.canceled&&!x.cancelled))===i;
   return `<li class="meet ${m.done?"done":""} ${current?"current":""} ${overview?"selectable":""} ${selected?"selected":""}" ${overview?`role="button" tabindex="0" aria-pressed="${selected}" onclick="selectOverviewMeet(${i})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectOverviewMeet(${i})}"`:""}>
     <span class="meet-number">${i+1}</span>
     <div class="meet-main">
@@ -2816,8 +2857,21 @@ function renderSchedule() {
 
 function selectOverviewMeet(index) {
   if(!g?.schedule[index])return;
+  if(selectedOverviewMeetIndex===index)return;
+  const panel=$("nextMeet");
+  panel.querySelectorAll(".meet-ghost").forEach(el=>el.remove());
+  const ghost=document.createElement("div");
+  ghost.className="meet-ghost";ghost.inert=true;ghost.setAttribute("aria-hidden","true");
+  ghost.innerHTML=panel.innerHTML;
+  ghost.querySelectorAll("[id]").forEach(el=>el.removeAttribute("id"));
+  ghost.querySelectorAll(".enter").forEach(el=>el.classList.remove("enter"));
   selectedOverviewMeetIndex=index;
   renderNextMeet();
+  if(ghost.innerHTML&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&ghost.animate){
+    panel.append(ghost);
+    const animation=ghost.animate([{opacity:1,transform:"translateY(0)"},{opacity:0,transform:"translateY(-3px)"}],{duration:150,easing:"ease-out",fill:"forwards"});
+    animation.finished.then(()=>ghost.remove(),()=>ghost.remove());
+  }
   renderSchedule();
 }
 
@@ -2910,25 +2964,33 @@ function viewMeet(index) {
   window.scrollTo(0,0);
 }
 
-function athleteReference(name,year,school="") {
-  return `<button class="link" data-name="${esc(name)}" data-year="${esc(year??"")}" data-school="${esc(school)}" onclick="openAthleteReference(this.dataset.name,this.dataset.year,this.dataset.school)">${esc(name)}</button>`;
+function athleteReference(name,year,school="",id="") {
+  return `<button class="link" data-name="${esc(name)}" data-year="${esc(year??"")}" data-school="${esc(school)}" data-id="${esc(id||"")}" onclick="openAthleteReference(this.dataset.name,this.dataset.year,this.dataset.school,this.dataset.id)">${esc(name)}</button>`;
 }
-function teamReference(name,year,state="") {
-  return `<button class="link" data-name="${esc(name)}" data-year="${esc(year??"")}" data-state="${esc(state)}" onclick="openTeamReference(this.dataset.name,this.dataset.year,this.dataset.state)">${esc(name)}</button>`;
+function teamReference(name,year,state="",id="") {
+  return `<button class="link" data-name="${esc(name)}" data-year="${esc(year??"")}" data-state="${esc(state)}" data-id="${esc(id||"")}" onclick="openTeamReference(this.dataset.name,this.dataset.year,this.dataset.state,this.dataset.id)">${esc(name)}</button>`;
 }
 const baseTeamName=name=>String(name||"").split(" · ")[0];
 function programAtSeason(year){const record=(g.hist||[]).find(h=>String(h.season)===String(year));const archive=(g.nationalRankingHistory||[]).find(h=>String(h.season)===String(year));return {school:record?.school||archive?.school||g.school,region:record?.region||g.region};}
-function openAthleteReference(name,year,school="") {
+function openAthleteReference(name,year,school="",id="") {
+  if(id){
+    if(g.roster.some(a=>a.id===id)||(g.alumni||[]).some(a=>a.id===id)){openAthlete(id);return;}
+    if(athleteIndex.has(id)||g.opponentProfiles?.[id]){openNationalAthlete(id,getRankingViews().length-1);return;}
+  }
   const knownSchool=baseTeamName(school);
   const active=g.roster.find(a=>a.name===name&&(!knownSchool||knownSchool===g.school)&&(!year||(a.results||[]).some(r=>String(r.year)===String(year))));
   if(active){openAthlete(active.id);return;}
   const alum=(g.alumni||[]).find(a=>a.name===name&&(!year||(a.results||[]).some(r=>String(r.year)===String(year)))&&(!knownSchool||!a.school||a.school===knownSchool));
   if(alum?.id){openAthlete(alum.id);return;}
   const views=getRankingViews().slice().reverse();
-  const view=views.find(v=>String(v.season)===String(year))||views.find(v=>true);
-  const row=view?.get().individuals.find(r=>r.name===name&&(!school||r.school===school));
+  const view=views.find(v=>String(v.season)===String(year))||views[0];
+  const row=view?.get().individuals.find(r=>r.name===name&&(!knownSchool||r.school===knownSchool));
   if(row){if(row.isPlayer&&row.athleteId){const archived=(g.alumni||[]).find(a=>a.id===row.athleteId);if(archived){openAthlete(archived.id);return;}}
-    const viewsAll=getRankingViews(),index=viewsAll.indexOf(view);openNationalAthlete(row.id,index);return;}
+    const viewsAll=getRankingViews(),index=viewsAll.findIndex(v=>v.season===view.season);openNationalAthlete(row.id,index);return;}
+  const team=(g.nationalDatabase?.teams||[]).find(t=>t.name===knownSchool&&(!String(school).includes(" · ")||t.state===String(school).split(" · ")[1]));
+  const runner=team?.athletes.find(a=>a.name===name);
+  const saved=Object.values(g.opponentProfiles||{}).find(a=>a.name===name&&a.school===knownSchool&&(!year||a.results.some(r=>String(r.year)===String(year))));
+  if(runner||saved){openNationalAthlete(saved?.id||runner.id,getRankingViews().length-1);return;}
   const results=[];
   const collect=(schedule,season,school)=>schedule.forEach(meet=>{if(!meet.details)return;const runners=readMeet(meet.details,school||g.school).allRunners||[];runners.filter(r=>r.name===name).forEach(r=>results.push({meet:meet.name,year:season,time:r.time}));});
   collect(g.schedule,g.season,g.school);(g.hist||[]).forEach(h=>collect(h.schedule||[],h.season,h.school));
@@ -2936,13 +2998,15 @@ function openAthleteReference(name,year,school="") {
   selectedAthlete={historicalOnly:true,archivedName:name,school:school||unique[0]?.school,year:year||unique[0]?.year,results:unique,best:unique.length?Math.min(...unique.map(r=>r.time)):null};
   renderAthleteProfile();$('athleteModal').classList.remove('hidden');
 }
-function openTeamReference(name,year,state="") {
+function openTeamReference(name,year,state="",id="") {
   closeAthlete();
   const cleanName=baseTeamName(name),knownState=state||String(name||"").split(" · ")[1]||"";
   const views=getRankingViews().slice().reverse();
-  const view=views.find(v=>String(v.season)===String(year))||views.find(v=>true);
-  const row=view?.get().teams.find(t=>t.name===cleanName&&(!knownState||t.state===knownState));
-  if(row){const index=getRankingViews().indexOf(view);openNationalTeam(row.id,index);return;}
+  const view=views.find(v=>String(v.season)===String(year))||views[0];
+  const team=id?teamIndex.get(id):g.nationalDatabase?.teams.find(t=>t.name===cleanName&&(!knownState||t.state===knownState));
+  const row=view?.get().teams.find(t=>id?t.id===id:t.name===cleanName&&(!knownState||t.state===knownState));
+  if(row){const index=getRankingViews().findIndex(v=>v.season===view.season);openNationalTeam(row.id,index);return;}
+  if(team){openNationalTeam(team.id,getRankingViews().length-1);return;}
   $('nationalTeamProfile').innerHTML=profileHead(name,`${esc(state||"Location unavailable")} · Inactive or unranked`,"—","Ranking unavailable")+
     `<div class="facts">${fact("Current national ranking","Unavailable")}${fact("Team ratings","Unavailable")}</div><p class="notice">No archived national ranking is available for this team in this save.</p>`;
   $('nationalTeamModal').classList.remove("hidden");
@@ -2950,13 +3014,13 @@ function openTeamReference(name,year,state="") {
 
 function finisherTable(rows,year) {
   return `<div class="scroll"><table class="table"><thead><tr><th class="num">Place</th><th>Athlete</th><th>Team</th><th class="num">Time</th></tr></thead><tbody>${
-    rows.map(r=>`<tr class="${r.isUs?"us":""}"><td class="num place">${r.place}</td><td>${athleteReference(r.name,year,r.team)} ${classTag(r.grade)}</td><td>${teamReference(r.team,year)}</td><td class="num"><b>${fmt5k(r.time)}</b></td></tr>`).join('')}</tbody></table></div>`;
+    rows.map(r=>`<tr class="${r.isUs?"us":""}"><td class="num place">${r.place}</td><td>${athleteReference(r.name,year,r.team,r.natId||r.athleteId)} ${classTag(r.grade)}</td><td>${teamReference(r.team,year)}</td><td class="num"><b>${fmt5k(r.time)}</b></td></tr>`).join('')}</tbody></table></div>`;
 }
 
 function standingsTable(standings,year) {
   const ranked=standings.some(s=>s.nationalRank);
   return `<div class="scroll"><table class="table"><thead><tr><th class="num">Place</th><th>Team</th>${ranked?'<th class="num">Nat’l rank</th>':""}<th class="num">Points</th></tr></thead><tbody>${
-    standings.map((t,i)=>`<tr class="${t.isUs?"us":""}"><td class="num place">${i+1}</td><td>${teamReference(t.name,year,t.state||"")}</td>${ranked?`<td class="num">${rankText(t.nationalRank)}</td>`:""}<td class="num"><b>${t.score}</b></td></tr>`).join('')}</tbody></table></div>`;
+    standings.map((t,i)=>`<tr class="${t.isUs?"us":""}"><td class="num place">${i+1}</td><td>${teamReference(t.name,year,t.state||"",t.id)}</td>${ranked?`<td class="num">${rankText(t.nationalRank)}</td>`:""}<td class="num"><b>${t.score}</b></td></tr>`).join('')}</tbody></table></div>`;
 }
 
 function resultsHtml(meet,live,season=g.season) {
@@ -3007,14 +3071,44 @@ const fact=(label,value,note="")=>`<div class="fact"><span>${label}</span><b>${v
 const individualRankText=rank=>!rank?"—":rank<=INDIVIDUAL_RANK_LIMIT?`#${rank}`:"500+";
 let athleteProgressPoints=[];
 function renderProgressChart(bests){
-  athleteProgressPoints=bests.slice(0,4).reverse();
-  if(!athleteProgressPoints.length)return empty("No season bests yet. Race results will appear here.");
-  const times=athleteProgressPoints.map(x=>x.time),low=Math.min(...times),high=Math.max(...times),span=Math.max(1,high-low);
-  const points=athleteProgressPoints.map((b,i)=>({x:(i+.5)*(300/athleteProgressPoints.length),y:40+(b.time-low)/span*120}));
-  const line=points.map((p,i)=>`${i?'L':'M'}${p.x} ${p.y}`).join(' ');
-  return `<div class="progress-chart"><svg viewBox="0 0 300 180" role="group" aria-label="Season best progression chart"><path d="${line}" fill="none" stroke="var(--ink-p)" stroke-width="3"/>${points.map((p,i)=>`<circle class="progress-point" cx="${p.x}" cy="${p.y}" r="7" tabindex="0" role="button" aria-label="${athleteProgressPoints[i].year}: ${fmt5k(athleteProgressPoints[i].time)}" onclick="showAthleteTime(${i})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showAthleteTime(${i})}"/>`).join('')}</svg></div><div class="progress-labels" style="grid-template-columns:repeat(${athleteProgressPoints.length},minmax(0,1fr))">${athleteProgressPoints.map(x=>`<span>${esc(x.year)}</span>`).join('')}</div><p id="progressTimeReadout" class="notice" aria-live="polite">Select a point to see that season's time.</p>`;
+  const years=new Map();
+  (bests||[]).forEach(b=>{
+    if(!Number.isFinite(+b.year)||+b.year<=0||!Number.isFinite(+b.time)||+b.time<=0)return;
+    if(!years.has(+b.year)||+b.time<years.get(+b.year).time)years.set(+b.year,{...b,year:+b.year,time:+b.time});
+  });
+  athleteProgressPoints=[...years.values()].sort((a,b)=>a.year-b.year);
+  if(athleteProgressPoints.length<2)return "";
+  const times=athleteProgressPoints.map(b=>b.time),low=Math.min(...times),high=Math.max(...times),span=Math.max(1,high-low);
+  // Percent coordinates drive the line, the buttons and the year labels together.
+  const points=athleteProgressPoints.map((b,i)=>({x:3+94*i/(times.length-1),y:12+72*(b.time-low)/span}));
+  const xy=p=>`${p.x*6} ${p.y*1.6}`;
+  let line=`M ${xy(points[0])}`;
+  for(let i=1;i<points.length;i++){
+    const a=points[i-1],b=points[i],mid=(a.x+b.x)*3;
+    line+=` C ${mid} ${a.y*1.6}, ${mid} ${b.y*1.6}, ${xy(b)}`;
+  }
+  const area=`${line} L ${points.at(-1).x*6} 160 L ${points[0].x*6} 160 Z`;
+  return `<div class="progress-chart" id="athleteProgressChart">
+    <svg viewBox="0 0 600 160" preserveAspectRatio="none" aria-hidden="true"><path d="${area}" fill="var(--p)" opacity=".20"/><path d="${line}" fill="none" stroke="var(--p)" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    ${points.map((p,i)=>`<button class="progress-point" style="left:${p.x}%;top:${p.y}%" aria-label="${athleteProgressPoints[i].year}: ${fmt5k(athleteProgressPoints[i].time)}" aria-pressed="false" onclick="showAthleteTime(${i})"><i></i></button>`).join("")}
+    <div class="progress-tip" id="progressTimeReadout" aria-live="polite"></div>
+  </div><div class="progress-labels">${points.map((p,i)=>`<span style="left:${p.x}%">${athleteProgressPoints[i].year}</span>`).join("")}</div>`;
 }
-function showAthleteTime(index){const b=athleteProgressPoints[index];if(b&&$('progressTimeReadout'))$('progressTimeReadout').textContent=`${b.year} season best: ${fmt5k(b.time)} · ${b.meet}`;}
+function progressSection(bests){
+  const chart=renderProgressChart(bests);
+  return chart?`<h3>Season best progression</h3>${chart}`:"";
+}
+function showAthleteTime(index){
+  const b=athleteProgressPoints[index],chart=$("athleteProgressChart"),tip=$("progressTimeReadout");
+  if(!b||!chart||!tip)return;
+  const buttons=[...chart.querySelectorAll(".progress-point")],button=buttons[index];
+  if(button.getAttribute("aria-pressed")==="true")return;
+  buttons.forEach((el,i)=>el.setAttribute("aria-pressed",String(i===index)));
+  tip.innerHTML=`<b>${fmt5k(b.time)}</b>${b.year}`;
+  const x=parseFloat(button.style.left),y=parseFloat(button.style.top);
+  tip.style.left=`clamp(36px, ${x}%, calc(100% - 36px))`;
+  tip.style.top=`calc(${y}% - 12px)`;
+}
 
 function archivedRaceResults(name,school){
   const rows=[];
@@ -3048,18 +3142,20 @@ function renderAthleteProfile() {
   if(!a)return;
 
   if(a.nationalOnly){
-    const r=a.row,current=a.current,record=current?athleteIndex.get(r.id)?.athlete:null;
+    const r=a.row,current=a.current,record=current?athleteIndex.get(r.id)?.athlete:null,saved=g.opponentProfiles?.[r.id];
     const archiveRanks=getRankingViews().filter(v=>v.final).map(v=>({season:v.season,row:v.get().individuals.find(x=>x.id===r.id)})).filter(x=>x.row).slice(-8).reverse();
-    const results=archivedRaceResults(r.name,r.school);
+    const results=saved?.results||archivedRaceResults(r.name,r.school);
+    const model=record||saved;
     $('athleteProfile').innerHTML=profileHead(r.name,`${classTag(r.grade)} ${esc(r.school)} · ${esc(r.state)}${current?" · Active":" · Historical / inactive"}`,individualRankText(r.rank),"National rank")+`
       <div class="facts">
-        ${fact(a.preseason?"Projected 5K":"Season best 5K",fmt5k(r.time/60))}
-        ${record?.pr?fact("Personal record",fmt5k(record.pr/60)):""}
+        ${fact(a.preseason?"Projected 5K":"Season best 5K",r.time?fmt5k(r.time/60):"—")}
+        ${model?.pr?fact("Personal record",fmt5k(model.pr/60)):""}
         ${current&&!a.preseason?fact("Last week",individualRankText(r.prev),rankingMovement(r.rank,r.prev)):""}
         ${fact(current?"Last season":"Season before",individualRankText(current?r.last:a.previousRank),record?.lastSb?`Best of ${fmt5k(record.lastSb/60)}`:"")}
         ${r.power?fact("Power",powerIndex(r.power)):""}
       </div>
-      ${current?`<h3>Current ratings</h3><div class="facts">${record?fact("Overall rating",rate(record)):fact("Overall rating","Unavailable")}${record?.fitness?fact("Fitness",Math.round(record.fitness)):fact("Fitness","Unavailable")}${record?.speed?fact("Speed",Math.round(record.speed)):fact("Speed","Unavailable")}</div>`:`<h3>Final ratings</h3>${empty("Final ratings were not retained in this archive.")}`}
+      <h3>${current?"Current ratings":"Final ratings"}</h3><div class="facts">${fact("Overall rating",Number.isFinite(model?.fitness)&&Number.isFinite(model?.speed)?rate(model):"—")}${model?.ability?fact("Ability 5K",fmt5k(model.ability/60)):""}</div>
+      ${progressSection(results.map(x=>({...x,time:Number(x.time)})))}
       <h3>Historical rankings and season bests</h3>${archiveRanks.length?`<div class="rank-strip">${archiveRanks.map(x=>`<div><span>${x.season}</span><b>#${x.row.rank}</b><small>${fmt5k(x.row.time/60)}</small></div>`).join('')}</div>`:empty("No historical ranking rows are available.")}
       ${results.length?renderAthleteRaceHistory(results):empty("Career race results were not retained in this archive.")}
       <h3>Injury history</h3>${record?.injuryHistory?.length?`<ul class="plain">${record.injuryHistory.map(x=>`<li><b>${esc(x.year)}</b> ${esc(x.label)} (${esc(x.weeks)} wk)</li>`).join("")}</ul>`:empty("Injury history unavailable for this archived athlete.")}`;
@@ -3098,8 +3194,7 @@ function renderAthleteProfile() {
         ${(a.injuryHistory||[]).length?`<ul class="plain">${a.injuryHistory.slice().reverse().map(x=>`<li><b>${x.year}</b> ${esc(x.label)} (${x.weeks} wk)</li>`).join('')}</ul>`:'<p class="muted">No injuries recorded.</p>'}
       </div>
     </div>
-    <h3>Season best progression · up to 4 seasons</h3>
-    ${renderProgressChart(bests)}
+    ${progressSection(bests)}
     <h3>Honors</h3>
     ${(a.honors||[]).length?`<ul class="plain">${a.honors.slice().reverse().map(h=>`<li><b>${h.year}</b> ${esc(h.text)}</li>`).join('')}</ul>`:'<p class="muted">All-State and All-American finishes will be listed here.</p>'}
     ${renderAthleteRaceHistory(history)}
@@ -3195,12 +3290,19 @@ function renderNationalRankings(resetSeason=false) {
 
 function openNationalAthlete(id,viewIndex) {
   const view=getRankingViews()[viewIndex],snapshot=view?.get();
-  const row=snapshot?.individuals.find(r=>r.id===id);
+  const found=athleteIndex.get(id),saved=g.opponentProfiles?.[id];
+  let row=snapshot?.individuals.find(r=>r.id===id);
+  const current=!!found&&view?.season===g.season;
+  if(!row&&current){
+    const {athlete:a,team:t}=found;
+    row={id,name:a.name,school:t.name,state:t.state,grade:a.grade,rank:a.rank,time:a.sb||individualPower(a),power:individualPower(a)};
+  }
+  if(!row&&saved)row={...saved,time:saved.sb||saved.pr};
   if(!row)return;
   closeNationalTeam();
   if(row.isPlayer&&row.athleteId){const archived=(g.alumni||[]).find(a=>a.id===row.athleteId);if(archived||g.roster.some(a=>a.id===row.athleteId)){openAthlete(row.athleteId);return;}}
   const previousRank=view.previous?view.previous().individuals.find(r=>r.id===id)?.rank??null:null;
-  selectedAthlete={nationalOnly:true,row,current:!view.final,preseason:snapshot.preseason,previousRank};
+  selectedAthlete={nationalOnly:true,row,current,preseason:current&&!found.athlete.n,previousRank};
   renderAthleteProfile();
   $('athleteModal').classList.remove('hidden');
 }
@@ -3208,16 +3310,35 @@ function openNationalAthlete(id,viewIndex) {
 function openNationalTeam(id,viewIndex) {
   closeAthlete();
   const views=getRankingViews(),view=views[viewIndex],snapshot=view?.get();
-  const row=snapshot?.teams.find(r=>r.id===id);
+  const team=teamIndex.get(id),current=!!team&&view?.season===g.season;
+  let row=snapshot?.teams.find(r=>r.id===id);
+  if(!row&&current){
+    const powers=team.athletes.filter(a=>!g.nationalDatabase.meets||a.n).map(individualPower).sort((a,b)=>a-b);
+    row={id,name:team.name,state:team.state,rank:team.rank,avgTime:powers.length>=5?powers.slice(0,5).reduce((s,x)=>s+x,0)/5:null,power:teamPowerFrom(powers)};
+  }
   if(!row)return;
-  const squad=snapshot.individuals.filter(r=>r.teamId===id).sort((a,b)=>a.time-b.time).slice(0,view.final?5:7);
+  const squad=current&&team
+    ?team.athletes.filter(a=>!g.nationalDatabase.meets||a.n).sort((a,b)=>individualPower(a)-individualPower(b)).slice(0,5).map(a=>({id:a.id,name:a.name,grade:a.grade,rank:a.rank,time:a.sb||individualPower(a),projected:!a.sb,ovr:Number.isFinite(a.fitness)&&Number.isFinite(a.speed)?rate(a):null}))
+    :snapshot.individuals.filter(r=>r.teamId===id).sort((a,b)=>a.time-b.time).slice(0,5).map(r=>{
+      const player=r.isPlayer&&g.roster.find(a=>a.id===r.athleteId);
+      return {...r,ovr:player?rate(player):null,projected:snapshot.preseason};
+    });
+  const bestFive=(current&&team?team.athletes.map(a=>({time:a.sb})):squad)
+    .filter(r=>!r.projected&&Number.isFinite(r.time)&&r.time>0).sort((a,b)=>a.time-b.time).slice(0,5);
+  const bestAverage=bestFive.length===5?bestFive.reduce((s,r)=>s+r.time,0)/5:null;
   const history=views.slice(-8).map(v=>({season:v.season,rank:v.get().teams.find(r=>r.id===id)?.rank})).filter(x=>x.rank).reverse();
   const local=snapshot.teams.filter(r=>r.state===row.state).findIndex(r=>r.id===id)+1;
-  const pastResults=(g.hist||[]).filter(h=>h.season<=view.season).map(h=>({season:h.season,meets:(h.schedule||[]).map(m=>{const standings=m.details?readMeet(m.details,h.school||g.school).standings||[]:[];const place=standings.findIndex(t=>baseTeamName(t.name)===row.name);return {meet:m,standings,place};}).filter(x=>x.place>=0)})).filter(h=>h.meets.length).reverse();
-  $('nationalTeamProfile').innerHTML=profileHead(row.name,esc(row.state),`#${row.rank}`,"National rank")+`
-    <div class="facts">${fact(snapshot.preseason?"Projected avg.":"Top-5 average",fmt5k(row.avgTime/60))}${fact("Power",powerIndex(row.power))}${fact("State rank",`#${local}`)}${!view.final?fact("Last season",rankText(row.last)):""}</div>
-    <h3>${snapshot.preseason?"Projected top runners":"Top season bests"}</h3>
-    ${squad.length?`<div class="scroll"><table class="table"><thead><tr><th>Athlete</th><th>Class</th><th class="num">5K</th><th class="num">National</th></tr></thead><tbody>${squad.map(r=>`<tr><td><button class="link" onclick="openNationalAthlete('${r.id}',${viewIndex})">${esc(r.name)}</button></td><td>${classTag(r.grade)}</td><td class="num"><b>${fmt5k(r.time/60)}</b></td><td class="num">${individualRankText(r.rank)}</td></tr>`).join('')}</tbody></table></div>`:empty("Individual marks from past seasons are kept for the leading programs only.")}
+  const seasons=[...(g.hist||[])];
+  if(!seasons.some(h=>h.season===g.season))seasons.push({season:g.season,school:g.school,schedule:g.schedule});
+  const pastResults=seasons.filter(h=>h.season<=view.season).map(h=>({season:h.season,meets:(h.schedule||[]).map(m=>{
+    const standings=m.details?readMeet(m.details,h.school||g.school).standings||[]:[];
+    const place=standings.findIndex(t=>t.id?t.id===id:baseTeamName(t.name)===row.name);
+    return {meet:m,standings,place};
+  }).filter(x=>x.place>=0)})).filter(h=>h.meets.length).sort((a,b)=>b.season-a.season);
+  $('nationalTeamProfile').innerHTML=profileHead(row.name,esc(row.state),rankText(row.rank),"National rank")+`
+    <div class="facts">${fact(snapshot.preseason?"Projected avg.":"Top-5 average",row.avgTime?fmt5k(row.avgTime/60):"—")}${fact("Season-best top 5",bestAverage?fmt5k(bestAverage/60):"—")}${fact("Power",row.power?powerIndex(row.power):"—")}${fact("State rank",local>0?`#${local}`:"—")}${!view.final?fact("Last season",rankText(row.last)):""}</div>
+    <h3>Top five runners</h3>
+    ${squad.length?`<div class="scroll"><table class="table"><thead><tr><th>Athlete</th><th>Class</th><th class="num">5K</th><th class="num">National</th><th class="num">OVR</th></tr></thead><tbody>${squad.map(r=>`<tr><td><button class="link" onclick="openNationalAthlete('${r.id}',${viewIndex})">${esc(r.name)}</button></td><td>${classTag(r.grade)}</td><td class="num"><b>${r.time?fmt5k(r.time/60):"—"}</b></td><td class="num">${individualRankText(r.rank)}</td><td class="num">${r.ovr??"—"}</td></tr>`).join('')}</tbody></table></div>`:empty("No individual results retained for this season.")}
     <h3>National rank by season</h3>
     <div class="rank-strip">${history.length?history.map(h=>`<div><span>${h.season}</span><b>#${h.rank}</b></div>`).join(''):fact("National ranking","Unavailable")}</div>
     <h3>Season results and achievements</h3>
@@ -3262,7 +3383,7 @@ function openRecordBook() {
 
   $('schoolRecordDisplay').innerHTML=b.schoolRecord
     ?`<div class="record-time">${fmt5k(b.schoolRecord.time)}</div>
-      ${athleteReference(b.schoolRecord.name,b.schoolRecord.year,g.school)}<div class="muted">${b.schoolRecord.year}</div>`
+      ${athleteReference(b.schoolRecord.name,b.schoolRecord.year,programAtSeason(b.schoolRecord.year).school,b.schoolRecord.id)}<div class="muted">${b.schoolRecord.year}</div>`
     :empty("No school record yet.");
 
   const list=(items,format,message)=>items.length
@@ -3274,18 +3395,18 @@ function openRecordBook() {
     newest(b.teamStateChampions),y=>`<li><b>${y}</b> ${teamReference(programAtSeason(y).school,y,programAtSeason(y).region)} · State champions</li>`,"No state titles yet."
   );
   $('individualChampionsDisplay').innerHTML=list(
-    newest(b.individualStateChampions),x=>`<li><b>${x.year}</b> ${athleteReference(x.name,x.year,g.school)}</li>`,"No individual state champions yet."
+    newest(b.individualStateChampions),x=>`<li><b>${x.year}</b> ${athleteReference(x.name,x.year,programAtSeason(x.year).school,x.id)}</li>`,"No individual state champions yet."
   );
   $('nationalTeamDisplay').innerHTML=list(
     newest(b.nationalTeamChampions),y=>`<li><b>${y}</b> ${teamReference(programAtSeason(y).school,y,programAtSeason(y).region)} · Nike Cross Nationals champions</li>`,"No national team titles yet."
   );
   $('nationalIndividualDisplay').innerHTML=list(
-    newest(b.nationalIndividualChampions),x=>`<li><b>${x.year}</b> ${athleteReference(x.name,x.year,g.school)}</li>`,"No national individual champions yet."
+    newest(b.nationalIndividualChampions),x=>`<li><b>${x.year}</b> ${athleteReference(x.name,x.year,programAtSeason(x.year).school,x.id)}</li>`,"No national individual champions yet."
   );
 
-  const winners=Object.values(b.careerWins).filter(x=>x.wins>0).sort((x,y)=>y.wins-x.wins);
+  const winners=Object.entries(b.careerWins).filter(([,x])=>x.wins>0).sort((a,b)=>b[1].wins-a[1].wins);
   $('careerWinsDisplay').innerHTML=list(
-    winners,x=>`<li><b>${x.wins}</b> ${athleteReference(x.name)}</li>`,"No individual wins yet."
+    winners,([id,x])=>`<li><b>${x.wins}</b> ${athleteReference(x.name,null,"",id)}</li>`,"No individual wins yet."
   );
 
   // A fall season belongs to the class graduating the following spring.
@@ -3405,6 +3526,7 @@ function loadSlot(i) {
     activeSlot=i;
     liveRanking=null;
     resultsIndex=null;
+    selectedOverviewMeetIndex=null;
     upgradeRecordBook();
 
     g.roster.forEach(a=>{
